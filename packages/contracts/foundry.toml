@@ -1,0 +1,11 @@
+[profile.default]
+src = "src"
+out = "out"
+solc_version = "0.8.24"
+# paris: no PUSH0, so the same bytecode deploys on every EVM chain in the registry
+evm_version = "paris"
+optimizer = true
+optimizer_runs = 200
+# No metadata hash: initcode depends only on source + compiler, so CREATE2 addresses are reproducible.
+bytecode_hash = "none"
+cbor_metadata = false

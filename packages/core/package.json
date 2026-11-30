@@ -1,0 +1,65 @@
+{
+  "name": "@dex-wallet/core",
+  "version": "0.1.0",
+  "description": "DWP-1 derivation, address encoding, chain and asset registry. No I/O.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --clean && tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "test:quick": "PROPERTY_N=20000 vitest run"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.4.0",
+    "@noble/hashes": "^2.4.0",
+    "@scure/base": "^2.4.0",
+    "@scure/bip32": "^2.4.0",
+    "@scure/bip39": "^2.4.0"
+  },
+  "devDependencies": {
+    "@aptos-labs/ts-sdk": "^7.5.0",
+    "@mysten/sui": "^3.0.1",
+    "@solana/web3.js": "^3.2.1",
+    "@types/node": "^26.6.11",
+    "ethers": "^6.17.0",
+    "fast-check": "^4.11.0",
+    "tronweb": "^6.5.2",
+    "tsup": "^9.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "wallet",
+    "deposit",
+    "sweep",
+    "multichain",
+    "custody"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "REPLACE_WITH_REPOSITORY_URL",
+    "directory": "packages/core"
+  }
+}

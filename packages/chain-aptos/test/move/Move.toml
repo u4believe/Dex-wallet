@@ -1,0 +1,11 @@
+[package]
+name = "TestFa"
+version = "0.0.1"
+
+[addresses]
+test_fa = "_"
+
+[dependencies.AptosFramework]
+git = "https://github.com/aptos-labs/aptos-framework.git"
+rev = "mainnet"
+subdir = "aptos-framework"

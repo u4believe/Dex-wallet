@@ -1,0 +1,10 @@
+{
+  "name": "@dex-wallet/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Sweeper (EIP-2612) and SweepDelegate (EIP-7702). Foundry.",
+  "scripts": {
+    "build": "forge build --silent && node scripts/export-initcode.mjs"
+  }
+}

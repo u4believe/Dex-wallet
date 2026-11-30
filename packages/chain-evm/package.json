@@ -1,0 +1,61 @@
+{
+  "name": "@dex-wallet/chain-evm",
+  "version": "0.1.0",
+  "description": "EVM chain adapter: RPC read path, finality gate, transfer scanning.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --clean --external @dex-wallet/core --external @dex-wallet/jsonrpc && tsc -p tsconfig.build.json",
+    "test": "pnpm run contracts && vitest run --exclude 'test/*fork.test.ts' --exclude test/live.test.ts",
+    "test:live": "P2_LIVE=1 vitest run test/live.test.ts",
+    "contracts": "cd test/foundry && forge build --silent",
+    "typecheck": "tsc --noEmit",
+    "test:fork": "P3_FORK=1 vitest run --no-file-parallelism test/fork.test.ts test/contracts.fork.test.ts"
+  },
+  "dependencies": {
+    "@dex-wallet/core": "workspace:*",
+    "@noble/curves": "^2.4.0",
+    "@noble/hashes": "^2.4.0",
+    "@dex-wallet/jsonrpc": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "ethers": "6.17.0",
+    "tsup": "9.0.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "wallet",
+    "deposit",
+    "sweep",
+    "multichain",
+    "custody"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "REPLACE_WITH_REPOSITORY_URL",
+    "directory": "packages/chain-evm"
+  }
+}

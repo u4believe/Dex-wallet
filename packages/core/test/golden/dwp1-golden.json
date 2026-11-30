@@ -1,0 +1,249 @@
+{
+  "WARNING": "NEVER FUND ANY OF THESE ADDRESSES. The secrets are public test vectors.",
+  "schemeId": "DWP-1",
+  "vectors": [
+    {
+      "input": "mnemonic",
+      "secret": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "account": 0,
+      "fingerprint": "eb125c62",
+      "relayers": {
+        "evm": "0x1cC31E180CCA3a8698fD6f13765209EC7CB9E755",
+        "tron": "TLbEqZt7znHbCFPeqyev8B7iz4yaitrEK4",
+        "solana": "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk",
+        "sui": "0xdfd6914c9e8f2d2485eb34ce3a4997d15352cd9e2fca6425717815259aeb2459",
+        "aptos": "0x770ff92159836025d5529b360e974356e0e7d260e99e524d7ef11171f1b05d1d"
+      },
+      "users": [
+        {
+          "userId": "user-0001",
+          "indices": [
+            193527208,
+            299570771,
+            540248641
+          ],
+          "paths": {
+            "evm": "m/44'/60'/0'/193527208'/299570771'/540248641'",
+            "tron": "m/44'/195'/0'/193527208'/299570771'/540248641'",
+            "solana": "m/44'/501'/0'/193527208'/299570771'/540248641'",
+            "sui": "m/44'/784'/0'/193527208'/299570771'/540248641'",
+            "aptos": "m/44'/637'/0'/193527208'/299570771'/540248641'"
+          },
+          "addresses": {
+            "evm": "0x213C374D092D71d51826d175A1709aAa4fE23967",
+            "tron": "T9zSJFrJMEpJHusVJjqnoBCHkJX5NafNuy",
+            "solana": "g3qHVAu39JkSf4HzQns4nmBnV1RLdjaPotQktv15ZmL",
+            "sui": "0x6eb5680e5bd047fa5136eebba3ceefd5f7a931fdaa7688671a9f3175ba6cc550",
+            "aptos": "0x27f84b486ca3d36e36885861c182f7dbc771dfcd32a124efb8d95533e1bcb002"
+          }
+        },
+        {
+          "userId": "550e8400-e29b-41d4-a716-446655440000",
+          "indices": [
+            1210624465,
+            1805961285,
+            2107537754
+          ],
+          "paths": {
+            "evm": "m/44'/60'/0'/1210624465'/1805961285'/2107537754'",
+            "tron": "m/44'/195'/0'/1210624465'/1805961285'/2107537754'",
+            "solana": "m/44'/501'/0'/1210624465'/1805961285'/2107537754'",
+            "sui": "m/44'/784'/0'/1210624465'/1805961285'/2107537754'",
+            "aptos": "m/44'/637'/0'/1210624465'/1805961285'/2107537754'"
+          },
+          "addresses": {
+            "evm": "0x4D5bAAb0B7E4eed5D9505e61Fc49A41E57497729",
+            "tron": "TTm3214gX7oeCG2B45HRppu2U5KJEgd5Wj",
+            "solana": "AXWP7V7nn7Yjw7J4t69SrUeWd2ibEa7hRkZqkTeMh3ai",
+            "sui": "0x8162831f7bc3b514e1c2e34efc3362a5ae4235148121e584fdd04ad73116cb10",
+            "aptos": "0xf46300e499c820ce90362694d35ff7e509b05549cdf03a87522a82f6a4af354a"
+          }
+        },
+        {
+          "userId": "42",
+          "indices": [
+            226339306,
+            114166899,
+            1891027064
+          ],
+          "paths": {
+            "evm": "m/44'/60'/0'/226339306'/114166899'/1891027064'",
+            "tron": "m/44'/195'/0'/226339306'/114166899'/1891027064'",
+            "solana": "m/44'/501'/0'/226339306'/114166899'/1891027064'",
+            "sui": "m/44'/784'/0'/226339306'/114166899'/1891027064'",
+            "aptos": "m/44'/637'/0'/226339306'/114166899'/1891027064'"
+          },
+          "addresses": {
+            "evm": "0xA951929B420b80C0C7fCbDf0719c962E925a6dAC",
+            "tron": "TCo4yRKgv43MjvMqGbcL5auYUrxFSDX7ba",
+            "solana": "MNYioGzjLG4AWyy4CB6KahpwmPj78UqDsTjjbeDrZhH",
+            "sui": "0x8de69c66777f06cfd5a540a6725e5eacbda5ec171ae9b81e0f047065dbcc3cbf",
+            "aptos": "0x515f7d69f53ac651b0142b2cdeffbeb035aaaf7fe20b77d064102c4c4d2dc910"
+          }
+        }
+      ]
+    },
+    {
+      "input": "mnemonic",
+      "secret": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "account": 1,
+      "fingerprint": "eb125c62",
+      "relayers": {
+        "evm": "0x3590821f4FD8B921B74d923475B7DA6c9b2aE83b",
+        "tron": "TULhaZs2iiFzkBaLwLpF1iTfMkH4nzp9Pw",
+        "solana": "Hh8QwFUA6MtVu1qAoq12ucvFHNwCcVTV7hpWjeY1Hztb",
+        "sui": "0x27e834d2715a877f98dd0fb75624cebd415b3aa97b8d26eeeab09f7249df2f4a",
+        "aptos": "0xd71732969a98b69170e453eea7bd8dbba51d25c73ad9dd28e778ed9bcaf935b2"
+      },
+      "users": [
+        {
+          "userId": "user-0001",
+          "indices": [
+            193527208,
+            299570771,
+            540248641
+          ],
+          "paths": {
+            "evm": "m/44'/60'/1'/193527208'/299570771'/540248641'",
+            "tron": "m/44'/195'/1'/193527208'/299570771'/540248641'",
+            "solana": "m/44'/501'/1'/193527208'/299570771'/540248641'",
+            "sui": "m/44'/784'/1'/193527208'/299570771'/540248641'",
+            "aptos": "m/44'/637'/1'/193527208'/299570771'/540248641'"
+          },
+          "addresses": {
+            "evm": "0x1844eB2559d319Fe20402567990351989b326415",
+            "tron": "TGHu8rWmMZBxjJ1FCj3nDpyLx538B7PQb3",
+            "solana": "QvRT2L2giRQJs43VEgyj2Yas5RX5RiufdSCgHWmo5Ja",
+            "sui": "0xb4f8f4008218548f9402a72d6dd703c3b0971ab24dad2e868ff1d61f670c9fb5",
+            "aptos": "0xa34f5831c95d8fe85edf629474c1a6bc89520b4ed31220837a0f1ed3393fa5af"
+          }
+        },
+        {
+          "userId": "550e8400-e29b-41d4-a716-446655440000",
+          "indices": [
+            1210624465,
+            1805961285,
+            2107537754
+          ],
+          "paths": {
+            "evm": "m/44'/60'/1'/1210624465'/1805961285'/2107537754'",
+            "tron": "m/44'/195'/1'/1210624465'/1805961285'/2107537754'",
+            "solana": "m/44'/501'/1'/1210624465'/1805961285'/2107537754'",
+            "sui": "m/44'/784'/1'/1210624465'/1805961285'/2107537754'",
+            "aptos": "m/44'/637'/1'/1210624465'/1805961285'/2107537754'"
+          },
+          "addresses": {
+            "evm": "0xDce8951Db43255d6C30B8955eC513c9a7E6d42a8",
+            "tron": "TUbVVkgteXxJ3MMeQUXPXJA7BNcNu4aMvY",
+            "solana": "12EsxF9JL9FaCpEYAWkSbJcbyh7BnTESd7VtZFmT76NX",
+            "sui": "0x805489a7496f5309d1105e785b265f447ee82467d9697e626a7ae2bcd911011e",
+            "aptos": "0x5618f9ee57c59d898bcaf1b29836f34783897c53ee39b7b8c3ae59b17ea6693d"
+          }
+        },
+        {
+          "userId": "42",
+          "indices": [
+            226339306,
+            114166899,
+            1891027064
+          ],
+          "paths": {
+            "evm": "m/44'/60'/1'/226339306'/114166899'/1891027064'",
+            "tron": "m/44'/195'/1'/226339306'/114166899'/1891027064'",
+            "solana": "m/44'/501'/1'/226339306'/114166899'/1891027064'",
+            "sui": "m/44'/784'/1'/226339306'/114166899'/1891027064'",
+            "aptos": "m/44'/637'/1'/226339306'/114166899'/1891027064'"
+          },
+          "addresses": {
+            "evm": "0x6fd868Bc96f44390A509609B6bD1579d62859DA3",
+            "tron": "TXXeeTS9UMLK8TZHvHNqurDikfrWS3y6px",
+            "solana": "373r1xTUgf45axDnV8kh84y7KSt7X2u84ZwAXvryFK6A",
+            "sui": "0x5a3f1d32ba00e1b4e68ca0e153c8d3f8114c38be3aa3d5a87f29f3fc68c0987d",
+            "aptos": "0x3da325119c8a55ea8016841e35e8db8eecf068c3b8c6e6000799df7914f57346"
+          }
+        }
+      ]
+    },
+    {
+      "input": "raw-key",
+      "secret": "0x1111111111111111111111111111111111111111111111111111111111111111",
+      "account": 0,
+      "fingerprint": "519b3318",
+      "relayers": {
+        "evm": "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+        "tron": "TScs5VE6xdeWZpKcTaNan1wzcCdmdxdGyo",
+        "solana": "8WBnqEWFQ7h6z8gJLeGbsnpC445WGyoXoab3KkLJSX1x",
+        "sui": "0x1e95c54e5a9e510bb2bf33bebf04ca1607ea808c4c096fe47576f5c7589bd607",
+        "aptos": "0xd3e06794ce9d54d8559ce44337de490f8e3da3a4aa83f7753e283fa70c82159d"
+      },
+      "users": [
+        {
+          "userId": "user-0001",
+          "indices": [
+            380211381,
+            867673073,
+            2141030110
+          ],
+          "paths": {
+            "evm": "m/44'/60'/0'/380211381'/867673073'/2141030110'",
+            "tron": "m/44'/195'/0'/380211381'/867673073'/2141030110'",
+            "solana": "m/44'/501'/0'/380211381'/867673073'/2141030110'",
+            "sui": "m/44'/784'/0'/380211381'/867673073'/2141030110'",
+            "aptos": "m/44'/637'/0'/380211381'/867673073'/2141030110'"
+          },
+          "addresses": {
+            "evm": "0xc7Fef37719B805c70e382a380cA6F556a1251803",
+            "tron": "TLEY6Tw3PdMm1B8aFjbRYPWw663iYuaYvq",
+            "solana": "65LLHH6pvBuRk2qi4wcLG9qTa2tGg8Le5FcpQgyr4qXF",
+            "sui": "0xef1291eb242a0cd10f221b5aff0d8be703f5e7bd4648c46dc37964d85fe1d271",
+            "aptos": "0x84f9de3f3d8bdf7ed6b8703da49b68b27346f802f325baff415102b88010450c"
+          }
+        },
+        {
+          "userId": "550e8400-e29b-41d4-a716-446655440000",
+          "indices": [
+            221061125,
+            718338421,
+            470929558
+          ],
+          "paths": {
+            "evm": "m/44'/60'/0'/221061125'/718338421'/470929558'",
+            "tron": "m/44'/195'/0'/221061125'/718338421'/470929558'",
+            "solana": "m/44'/501'/0'/221061125'/718338421'/470929558'",
+            "sui": "m/44'/784'/0'/221061125'/718338421'/470929558'",
+            "aptos": "m/44'/637'/0'/221061125'/718338421'/470929558'"
+          },
+          "addresses": {
+            "evm": "0xfA102f368DE31412590BC0A04719B8Afaf043C80",
+            "tron": "TTx4Pt1KB7NP4tCEajuTHmb8GMdTUadWmH",
+            "solana": "G8sp4tfNxed81MeAoT3d7MmUsuZSwaaqBkTRyMHah7py",
+            "sui": "0x749751ad91d760118c0c52a4fae32a9ec8e6dfaa5c48b58af23b66e2f11626df",
+            "aptos": "0xa66c848aa0ece4a75afb686c756eae9b55aa3124df7392a836eb6f525ae694bc"
+          }
+        },
+        {
+          "userId": "42",
+          "indices": [
+            917184383,
+            1528540922,
+            1182890833
+          ],
+          "paths": {
+            "evm": "m/44'/60'/0'/917184383'/1528540922'/1182890833'",
+            "tron": "m/44'/195'/0'/917184383'/1528540922'/1182890833'",
+            "solana": "m/44'/501'/0'/917184383'/1528540922'/1182890833'",
+            "sui": "m/44'/784'/0'/917184383'/1528540922'/1182890833'",
+            "aptos": "m/44'/637'/0'/917184383'/1528540922'/1182890833'"
+          },
+          "addresses": {
+            "evm": "0xC943104aEB4aA6328B4414e9C081DdFFc79e1074",
+            "tron": "TNGc3FR6x5S7TuKyC5XGQVPD4TJaQLYSEE",
+            "solana": "7gZwqwMDJ7zyQLHsBECox2uFoEqagmtAMVMtF8PYK5oZ",
+            "sui": "0x0b34f763059bb8db75758d73317251941545d2cf41f8cf259312e4d14b6f5101",
+            "aptos": "0x601ed23bfef5149829351aaf54901abd42734aebd4be34154fc3a1ff4beea6fe"
+          }
+        }
+      ]
+    }
+  ]
+}

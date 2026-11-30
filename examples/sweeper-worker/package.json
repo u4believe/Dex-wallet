@@ -1,0 +1,21 @@
+{
+  "name": "@dex-wallet/example-sweeper-worker",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-strip-types src/main.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dex-wallet/chain-evm": "workspace:*",
+    "@dex-wallet/core": "workspace:*",
+    "@dex-wallet/sdk": "workspace:*",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "typescript": "7.0.2"
+  }
+}

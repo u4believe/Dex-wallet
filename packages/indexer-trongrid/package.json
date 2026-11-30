@@ -1,0 +1,58 @@
+{
+  "name": "@dex-wallet/indexer-trongrid",
+  "version": "0.1.0",
+  "description": "TronGrid indexer adapter (Tron): inbound TRX and TRC-20 history, covering native TRX that RPC-only mode cannot see.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --clean --external @dex-wallet/core --external @dex-wallet/jsonrpc && tsc -p tsconfig.build.json",
+    "test": "vitest run --exclude test/live.test.ts",
+    "test:live": "INDEXER_LIVE=1 vitest run test/live.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dex-wallet/core": "workspace:*",
+    "@dex-wallet/jsonrpc": "workspace:*",
+    "@noble/hashes": "^2.4.0",
+    "@scure/base": "^2.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsup": "9.0.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "wallet",
+    "deposit",
+    "sweep",
+    "multichain",
+    "custody"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "REPLACE_WITH_REPOSITORY_URL",
+    "directory": "packages/indexer-trongrid"
+  }
+}

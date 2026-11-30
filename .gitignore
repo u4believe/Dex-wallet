@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.log
+.env*
+.env.nile
+**/.env.nile
+packages/chain-aptos/test/move/build/
+packages/chain-aptos/test/move/publish-payload.json
+packages/chain-sui/test/move/test_coin/build/
+packages/chain-sui/test/move/test_coin/Move.lock
+packages/chain-sui/test/move/publish.json
