@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/cli",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "dex-wallet CLI: derive, fingerprint, verify-registry, sweep (dry-run by default), relayer-health.",
   "license": "Apache-2.0",
   "type": "module",

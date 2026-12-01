@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/sdk",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Orchestration: watch loop, credit-on-sweep, reconcile, relayer health, spend circuit breaker, webhooks.",
   "license": "Apache-2.0",
   "type": "module",
@@ -56,11 +56,11 @@
     "directory": "packages/sdk"
   },
   "peerDependencies": {
-    "@dex-wallet/chain-evm": "^0.1.0",
-    "@dex-wallet/chain-solana": "^0.1.0",
-    "@dex-wallet/chain-tron": "^0.1.0",
-    "@dex-wallet/chain-sui": "^0.1.0",
-    "@dex-wallet/chain-aptos": "^0.1.0"
+    "@dex-wallet/chain-evm": ">=0.0.0 <1.0.0",
+    "@dex-wallet/chain-solana": ">=0.0.0 <1.0.0",
+    "@dex-wallet/chain-tron": ">=0.0.0 <1.0.0",
+    "@dex-wallet/chain-sui": ">=0.0.0 <1.0.0",
+    "@dex-wallet/chain-aptos": ">=0.0.0 <1.0.0"
   },
   "peerDependenciesMeta": {
     "@dex-wallet/chain-evm": {

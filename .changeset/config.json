@@ -7,5 +7,12 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@dex-wallet/example-express-deposit-api", "@dex-wallet/example-sweeper-worker", "@dex-wallet/contracts"]
+  "ignore": [
+    "@dex-wallet/example-express-deposit-api",
+    "@dex-wallet/example-sweeper-worker",
+    "@dex-wallet/contracts"
+  ],
+  "___experimentalUnsafeOptions_WILL_CHANGE_IN_PATCH": {
+    "onlyUpdatePeerDependentsWhenOutOfRange": true
+  }
 }

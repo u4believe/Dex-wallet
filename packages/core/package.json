@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/core",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "DWP-1 derivation, address encoding, chain and asset registry. No I/O.",
   "license": "Apache-2.0",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/chain-solana",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Solana chain adapter: fee-payer sponsored sweeps, ATA handling, RPC read path.",
   "license": "Apache-2.0",
   "type": "module",
