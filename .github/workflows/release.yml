@@ -19,6 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm, registry-url: 'https://registry.npmjs.org' }
       - uses: foundry-rs/foundry-toolchain@v1
+        with: { version: v1.5.1 }   # pinned: the version every local-chain suite is validated against
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @dex-wallet/core build && pnpm --filter @dex-wallet/jsonrpc build && pnpm build
       - run: pnpm test
