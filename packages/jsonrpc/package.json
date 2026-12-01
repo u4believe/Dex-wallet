@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/jsonrpc",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Minimal JSON-RPC over HTTP with ordered failover. URLs never appear in errors.",
   "license": "Apache-2.0",
   "type": "module",

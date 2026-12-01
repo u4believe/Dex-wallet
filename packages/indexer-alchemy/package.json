@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/indexer-alchemy",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Alchemy indexer adapter (EVM): Notify webhooks with HMAC verification, alchemy_getAssetTransfers.",
   "license": "Apache-2.0",
   "type": "module",
@@ -36,6 +36,7 @@
     "ethers": "6.17.0",
     "tsup": "9.0.0",
     "typescript": "7.0.2",
+    "vite": "8.4.0",
     "vitest": "5.1.2"
   },
   "publishConfig": {

@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/chain-aptos",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Aptos chain adapter: fee-payer sponsored sweeps, fungible-asset transfers, BCS built locally.",
   "license": "Apache-2.0",
   "type": "module",
@@ -37,6 +37,7 @@
     "@types/node": "^26.6.11",
     "tsup": "9.0.0",
     "typescript": "7.0.2",
+    "vite": "8.4.0",
     "vitest": "5.1.2"
   },
   "publishConfig": {

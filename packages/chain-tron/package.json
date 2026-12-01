@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/chain-tron",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Tron chain adapter: energy-delegation sponsored sweeps, protobuf built locally, REST read path.",
   "license": "Apache-2.0",
   "type": "module",
@@ -36,6 +36,7 @@
     "tronweb": "6.5.2",
     "tsup": "9.0.0",
     "typescript": "7.0.2",
+    "vite": "8.4.0",
     "vitest": "5.1.2"
   },
   "publishConfig": {

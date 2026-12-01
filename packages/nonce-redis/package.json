@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/nonce-redis",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Shared EVM relayer NonceStore over Redis, for running several sweeper processes per relayer. The one place the no-database claim bends.",
   "license": "Apache-2.0",
   "type": "module",
@@ -27,13 +27,14 @@
     "@dex-wallet/core": "workspace:*"
   },
   "peerDependencies": {
-    "@dex-wallet/chain-evm": "^0.1.0"
+    "@dex-wallet/chain-evm": ">=0.0.0 <1.0.0"
   },
   "devDependencies": {
     "@dex-wallet/chain-evm": "workspace:*",
     "@types/node": "^26.6.11",
     "tsup": "9.0.0",
     "typescript": "7.0.2",
+    "vite": "8.4.0",
     "vitest": "5.1.2"
   },
   "publishConfig": {
