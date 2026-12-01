@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/chain-evm",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "EVM chain adapter: RPC read path, finality gate, transfer scanning.",
   "license": "Apache-2.0",
   "type": "module",

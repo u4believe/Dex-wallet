@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/indexer-helius",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Helius indexer adapter (Solana): enhanced-transaction webhooks with auth-header verification.",
   "license": "Apache-2.0",
   "type": "module",
