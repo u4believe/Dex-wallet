@@ -38,8 +38,9 @@ describe('createWalletKit', () => {
     kit.destroy()
   })
 
-  test('no implicit treasury; fingerprint mismatch; platform gas needs deposit detection; create2 is v2', async () => {
-    await expect(createWalletKit({ ...base(), treasury: {} })).rejects.toThrow(/No treasury configured for enabled family "evm"/)
+  test('no implicit treasury (a family without one is never swept); fingerprint mismatch; platform gas needs deposit detection; create2 is v2', async () => {
+    const noTreasury = await createWalletKit({ ...base(), treasury: {} })
+    expect(noTreasury.getSweeping()).toEqual({ base: 'no-treasury' }) // never a fallback destination
     await expect(createWalletKit({ ...base(), treasury: { evm: TREASURY.toLowerCase() } })).rejects.toThrow(/checksum/)
     await expect(createWalletKit({ ...base(), expectedFingerprint: '00000000' })).rejects.toBeInstanceOf(FingerprintMismatchError)
     await expect(createWalletKit({ ...base(), gasCostBorneBy: 'platform' })).rejects.toThrow(/on-deposit/)

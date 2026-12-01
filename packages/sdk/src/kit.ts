@@ -19,6 +19,7 @@ import {
   type SweepOutcome,
   type SweepPlan,
   type SweeperAdapter,
+  type ChainReader,
   type VerificationMode,
   type WebhookRequest,
 } from '@dex-wallet/core'
@@ -44,8 +45,17 @@ export interface WalletKitConfig {
   expectedFingerprint?: string
   /** Address-space separation: one secret, several apps. Default 0. */
   account?: number
-  /** Required for every enabled family. There is never a fallback treasury. */
-  treasury: Partial<Record<Family, string>>
+  /**
+   * Where sweeps go, per family. OPTIONAL: a family without a treasury is never
+   * swept — deposits stay at each user's own derived address. There is never a
+   * fallback destination (not the relayer, not the master key's address).
+   */
+  treasury?: Partial<Record<Family, string>>
+  /**
+   * Sweeping on/off, globally or per network id. Default 'on' wherever a
+   * treasury exists. Switch at runtime with kit.setSweeping().
+   */
+  sweeping?: 'on' | 'off' | Record<string, 'on' | 'off'>
   /** 'master' (default) or, per family, a KMS-backed signer from that family's package. */
   relayer?: 'master' | Partial<Record<Family, 'master' | unknown>>
   /** Present = enabled. */
@@ -108,20 +118,31 @@ export async function createWalletKit(config: WalletKitConfig): Promise<WalletKi
     if (config.extendRegistry) base = base.extend(config.extendRegistry)
     const registry = base.configure({ networks: config.networks, ...(config.assets ? { assets: config.assets } : {}), ...(config.allowBridged ? { allowBridged: true } : {}) })
 
-    // Invariant 7: no implicit treasury. Every enabled family needs one, validated (EVM: checksummed).
+    // Invariant 7: no IMPLICIT treasury. A family without one is simply never swept:
+    // deposits stay at the users' own addresses. Configured treasuries are validated (EVM: checksummed).
     const treasury: Partial<Record<Family, string>> = {}
-    for (const family of registry.enabledFamilies()) {
-      const t = config.treasury[family]
-      if (!t) throw new ConfigError(`No treasury configured for enabled family "${family}"`)
+    for (const [family, t] of Object.entries(config.treasury ?? {}) as Array<[Family, string | undefined]>) {
+      if (!t) continue
+      if (!FAMILIES.includes(family)) throw new ConfigError(`Unknown family "${family}" in treasury`)
       treasury[family] = assertTreasuryAddress(family, t)
       if (treasury[family] === keyring.relayerAddress(family)) throw new ConfigError(`The ${family} treasury must not be the relayer address`)
     }
+    const sweepingFor = (networkId: string): 'on' | 'off' =>
+      typeof config.sweeping === 'string' ? config.sweeping : config.sweeping?.[networkId] ?? 'on'
 
     const sweepers: SweeperAdapter[] = []
+    const readers: ChainReader[] = []
     const adapters = new Map<Family, ChainAdapterFactory>()
     for (const network of registry.enabledNetworks()) {
       const family = network.family
       if (!adapters.has(family)) adapters.set(family, await loadAdapter(family, config.adapters))
+      if (!treasury[family]) {
+        if (typeof config.sweeping === 'object' && config.sweeping[network.id] === 'on') {
+          throw new ConfigError(`Sweeping cannot be on for "${network.id}": no ${family} treasury is configured`)
+        }
+        readers.push(adapters.get(family)!.createReader(network, registry, config.fetch ? { fetch: config.fetch } : {}))
+        continue
+      }
       const relayer = config.relayer === undefined || config.relayer === 'master' ? undefined : config.relayer[family]
       sweepers.push(adapters.get(family)!.createSweeper({
         network, registry, keyring, treasury: treasury[family]!,
@@ -132,8 +153,10 @@ export async function createWalletKit(config: WalletKitConfig): Promise<WalletKi
     }
 
     const log = redactingLogger(config.logger)
+    const sweeping: Record<string, 'on' | 'off'> = {}
+    for (const sw of sweepers) sweeping[sw.network.id] = sweepingFor(sw.network.id)
     const orchestrator = new Orchestrator({
-      registry, keyring, sweepers,
+      registry, keyring, sweepers, readers, sweeping,
       ...(config.limits ? { limits: config.limits } : {}),
       ...(config.priceSource ? { priceSource: config.priceSource } : {}),
       ...(config.indexers ? { indexers: config.indexers } : {}),
@@ -142,7 +165,7 @@ export async function createWalletKit(config: WalletKitConfig): Promise<WalletKi
         config.onEvent?.(e)
       },
     })
-    const kit = new WalletKit(config, keyring, registry, orchestrator, sweepers, creditPolicy)
+    const kit = new WalletKit(config, keyring, registry, orchestrator, sweepers, readers, creditPolicy)
     const mode = config.registryVerification ?? 'strict'
     if (mode !== 'off') kit.lastVerification = await orchestrator.verifyRegistry(mode)
     return kit
@@ -160,15 +183,45 @@ export class WalletKit {
   readonly #keyring: Dwp1Keyring
   readonly #orch: Orchestrator
   readonly #sweepers: ReadonlyMap<string, SweeperAdapter>
+  /** Every enabled network's reader (with or without a treasury). */
+  readonly #readers: ReadonlyMap<string, ChainReader>
   readonly creditPolicy: 'on-sweep' | 'on-deposit'
 
-  constructor(config: WalletKitConfig, keyring: Dwp1Keyring, registry: Registry, orch: Orchestrator, sweepers: SweeperAdapter[], creditPolicy: 'on-sweep' | 'on-deposit') {
+  constructor(config: WalletKitConfig, keyring: Dwp1Keyring, registry: Registry, orch: Orchestrator, sweepers: SweeperAdapter[], readers: ChainReader[], creditPolicy: 'on-sweep' | 'on-deposit') {
     this.#config = config
     this.#keyring = keyring
     this.registry = registry
     this.#orch = orch
     this.#sweepers = new Map(sweepers.map((s) => [s.network.id, s]))
+    this.#readers = new Map([...sweepers.map((s) => [s.network.id, s.reader] as const), ...readers.map((r) => [r.network.id, r] as const)])
     this.creditPolicy = creditPolicy
+  }
+
+  // ---- sweeping switch ------------------------------------------------------------------
+
+  /**
+   * Switch sweeping on or off, for one network or all, at any time. Takes effect
+   * from the next sweep; in-flight sweeps finish. OFF leaves deposits at the
+   * users' own addresses. ON needs a treasury on that network.
+   *
+   * Under credit-on-sweep, switching off DELAYS credits (they are made when the
+   * sweep happens) — nothing is lost or doubled.
+   */
+  setSweeping(state: 'on' | 'off', opts: { networkId?: string } = {}): void {
+    this.#orch.setSweeping(state, opts)
+  }
+
+  /** Per enabled network: 'on', 'off', or 'no-treasury'. */
+  getSweeping(): Record<string, 'on' | 'off' | 'no-treasury'> {
+    return this.#orch.getSweeping()
+  }
+
+  /**
+   * Add or change treasuries: returns a NEW kit (configuration is never mutated
+   * under a live kit). Use it to start sweeping a family that had no treasury.
+   */
+  withTreasury(treasury: Partial<Record<Family, string>>): Promise<WalletKit> {
+    return createWalletKit({ ...this.#config, treasury: { ...(this.#config.treasury ?? {}), ...treasury } })
   }
 
   // ---- pure: synchronous, no I/O, safe in a request handler ---------------------------
@@ -203,9 +256,9 @@ export class WalletKit {
 
   async getBalances(userId: string, opts: { networkIds?: readonly string[] } = {}): Promise<Balance[]> {
     const out: Balance[] = []
-    for (const [id, s] of this.#sweepers) {
+    for (const [id, r] of this.#readers) {
       if (opts.networkIds && !opts.networkIds.includes(id)) continue
-      out.push(...(await s.reader.getBalances([this.getDepositAddress(userId, id)])))
+      out.push(...(await r.getBalances([this.getDepositAddress(userId, id)])))
     }
     return out
   }
@@ -217,8 +270,9 @@ export class WalletKit {
   }
 
   async scanTransfers(networkId: string, p: { addresses: string[]; assetIds?: string[]; sinceCursor?: string; fromBlock?: bigint }): Promise<{ transfers: RawTransfer[]; nextCursor?: string; notCovered: string[] }> {
-    const s = this.#sweeper(networkId)
-    return s.reader.scanTransfers(p)
+    const r = this.#readers.get(networkId)
+    if (!r) throw new ConfigError(`network "${networkId}" is not enabled`)
+    return r.scanTransfers(p)
   }
 
   getRelayerHealth(): Promise<RelayerHealth[]> {
