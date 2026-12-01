@@ -5,6 +5,8 @@ export type SkipReason =
   | 'dust' | 'below-profit-threshold' | 'rate-limited' | 'zero-balance' | 'awaiting-finality' | 'awaiting-resources'
   /** The relayer spend circuit breaker is open, or the relayer is at critical balance. */
   | 'circuit-open'
+  /** Sweeping is switched off for this network, or no treasury is configured: deposits stay at the user's address. */
+  | 'sweeping-off'
 
 /**
  * One transaction a sweep would broadcast. Carries no transaction signature; for

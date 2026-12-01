@@ -8,6 +8,9 @@ permissions:
   id-token: write   # npm provenance: the registry attests this exact workflow run built the tarball
 jobs:
   release:
+    # Off until you opt in: set the repository variable NPM_PUBLISH_ENABLED=true once the npm scope,
+    # the protected `npm` environment and its NPM_TOKEN secret exist. Pushes to main never publish before that.
+    if: vars.NPM_PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: npm   # gate publishing behind a protected environment with required reviewers
     steps:

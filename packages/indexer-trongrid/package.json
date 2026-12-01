@@ -52,7 +52,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "REPLACE_WITH_REPOSITORY_URL",
+    "url": "git+https://github.com/u4believe/Dex-wallet.git",
     "directory": "packages/indexer-trongrid"
   }
 }

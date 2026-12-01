@@ -18,6 +18,7 @@ import {
   type SweepGuard,
   type SweepOutcome,
   type SweeperAdapter,
+  type ChainReader,
   type VerificationMode,
   type WebhookRequest,
 } from '@dex-wallet/core'
@@ -30,6 +31,9 @@ export type KitEvent =
   | { type: 'credit.retry'; creditId: string; attempt: number; error: unknown }
   | { type: 'sweep.failed'; outcome: Extract<SweepOutcome, { status: 'failed' }> }
   | { type: 'webhook.rejected'; networkId: string; reason: string }
+  | { type: 'sweeping.changed'; networkId: string; state: 'on' | 'off' }
+  /** Credit-on-deposit cannot see these assets on this network (no reader coverage and no indexer): they will not be credited. */
+  | { type: 'deposit.notCovered'; networkId: string; assetIds: string[] }
 
 export interface Limits {
   /** Economic gate: amount must be worth ≥ this × the worst-case relayer cost. Needs a priceSource. Default 3. */
@@ -45,8 +49,16 @@ export interface Limits {
 export interface OrchestratorOptions {
   registry: Registry
   keyring: Dwp1Keyring
-  /** One per enabled network. Looked up by network id. */
+  /** One per network that has a treasury. Looked up by network id. */
   sweepers: readonly SweeperAdapter[]
+  /**
+   * Readers for enabled networks WITHOUT a treasury: deposits there stay at the
+   * users' own addresses (never sent anywhere), but addresses, balances and
+   * deposit detection still work.
+   */
+  readers?: readonly ChainReader[]
+  /** Initial sweeping state per network id (default 'on' wherever a sweeper exists). */
+  sweeping?: Readonly<Record<string, 'on' | 'off'>>
   limits?: Limits
   priceSource?: PriceSource
   indexers?: Readonly<Record<string, IndexerAdapter>>
@@ -137,6 +149,8 @@ export class Orchestrator {
   readonly registry: Registry
   readonly #keyring: Dwp1Keyring
   readonly #sweepers: ReadonlyMap<string, SweeperAdapter>
+  readonly #readers: ReadonlyMap<string, ChainReader>
+  readonly #sweepingOn = new Map<string, boolean>()
   readonly #spend: SpendGuard
   readonly #rate: AddressRateLimiter | undefined
   readonly #monitor: RelayerMonitor
@@ -156,10 +170,20 @@ export class Orchestrator {
       if (map.has(s.network.id)) throw new ConfigError(`Two sweepers for network "${s.network.id}"`)
       map.set(s.network.id, s)
     }
+    const readers = new Map<string, ChainReader>([...map].map(([id, s]) => [id, s.reader]))
+    for (const r of o.readers ?? []) {
+      if (map.has(r.network.id)) throw new ConfigError(`Network "${r.network.id}" has both a sweeper and a separate reader`)
+      readers.set(r.network.id, r)
+    }
     for (const n of o.registry.enabledNetworks()) {
-      if (!map.has(n.id)) throw new ConfigError(`Network "${n.id}" is enabled but has no sweeper`)
+      if (!readers.has(n.id)) throw new ConfigError(`Network "${n.id}" is enabled but has neither a sweeper nor a reader`)
     }
     this.#sweepers = map
+    this.#readers = readers
+    for (const id of map.keys()) this.#sweepingOn.set(id, (o.sweeping?.[id] ?? 'on') === 'on')
+    for (const [id, st] of Object.entries(o.sweeping ?? {})) {
+      if (st === 'on' && !map.has(id)) throw new ConfigError(`Sweeping cannot be on for "${id}": no treasury is configured there`)
+    }
     this.#emit = o.onEvent ?? (() => {})
     this.#spend = new SpendGuard(o.limits?.relayerSpendPerHour ?? {})
     this.#rate = o.limits?.sweepsPerAddressPerHour ? new AddressRateLimiter(o.limits.sweepsPerAddressPerHour) : undefined
@@ -173,15 +197,15 @@ export class Orchestrator {
   /** Startup check (spec: strict by default; a mismatch throws before serving traffic). */
   async verifyRegistry(mode: VerificationMode = 'strict'): Promise<RegistryReport> {
     const byFamily = new Map<string, RegistryReader>()
-    for (const s of this.#sweepers.values()) {
-      if (byFamily.has(s.network.family)) continue
-      const family = s.network.family
+    for (const r of this.#readers.values()) {
+      if (byFamily.has(r.network.family)) continue
+      const family = r.network.family
       byFamily.set(family, {
         family,
         readAssetMetadata: (n, a) => {
-          const sw = this.#sweepers.get(n.id)
-          if (!sw) throw new ConfigError(`no sweeper for "${n.id}"`)
-          return sw.reader.readAssetMetadata(n, a)
+          const rd = this.#readers.get(n.id)
+          if (!rd) throw new ConfigError(`no reader for "${n.id}"`)
+          return rd.readAssetMetadata(n, a)
         },
       })
     }
@@ -194,15 +218,55 @@ export class Orchestrator {
 
   // ---- sweeping ------------------------------------------------------------------
 
+  /**
+   * Switch sweeping on or off, for one network or for all. Takes effect from the
+   * next sweep; in-flight sweeps finish. Switching ON needs a treasury on that
+   * network. Switching OFF leaves deposits at the users' own addresses.
+   */
+  setSweeping(state: 'on' | 'off', opts: { networkId?: string } = {}): void {
+    const ids = opts.networkId ? [opts.networkId] : [...this.#readers.keys()]
+    for (const id of ids) {
+      if (!this.#readers.has(id)) throw new ConfigError(`network "${id}" is not enabled`)
+      if (state === 'on' && !this.#sweepers.has(id)) {
+        if (opts.networkId) throw new ConfigError(`Sweeping cannot be switched on for "${id}": no treasury is configured there (use withTreasury)`)
+        continue // switching everything on: networks without a treasury stay off
+      }
+      if (!this.#sweepers.has(id)) continue
+      if (this.#sweepingOn.get(id) !== (state === 'on')) {
+        this.#sweepingOn.set(id, state === 'on')
+        this.#emit({ type: 'sweeping.changed', networkId: id, state })
+      }
+    }
+  }
+
+  /** Per enabled network: 'on', 'off', or 'no-treasury' (deposits always stay at user addresses). */
+  getSweeping(): Record<string, 'on' | 'off' | 'no-treasury'> {
+    const out: Record<string, 'on' | 'off' | 'no-treasury'> = {}
+    for (const id of this.#readers.keys()) out[id] = !this.#sweepers.has(id) ? 'no-treasury' : this.#sweepingOn.get(id) ? 'on' : 'off'
+    return out
+  }
+
+  #isSweeping(networkId: string): boolean {
+    return this.#sweepers.has(networkId) && this.#sweepingOn.get(networkId) === true
+  }
+
   /** Every enabled asset for one user (tokens before natives, so a drip never strands the native sweep). */
   async sweep(userId: string, opts: { networkId?: string; assetId?: string; dryRun?: boolean } = {}): Promise<SweepOutcome[]> {
     const out: SweepOutcome[] = []
-    for (const [networkId, s] of this.#sweepers) {
+    for (const networkId of this.#readers.keys()) {
       if (opts.networkId && opts.networkId !== networkId) continue
       const assets = this.registry.assetsOf(networkId)
         .filter((a) => this.registry.isEnabled(a.id) && (!opts.assetId || a.id === opts.assetId))
         .sort((a, b) => Number(a.kind === 'native') - Number(b.kind === 'native'))
-      for (const a of assets) out.push(await this.#sweepOne(s, userId, a, opts.dryRun ?? false))
+      for (const a of assets) {
+        // Checked per asset, so a switch flipped mid-run applies to the very next sweep.
+        if (!this.#isSweeping(networkId)) {
+          // Only reported when the caller asked for this network or asset; a sweep over everything skips quietly.
+          if (opts.networkId || opts.assetId) out.push({ status: 'skipped', userId, assetId: a.id, reason: 'sweeping-off' })
+          continue
+        }
+        out.push(await this.#sweepOne(this.#sweepers.get(networkId)!, userId, a, opts.dryRun ?? false))
+      }
     }
     return out
   }
@@ -299,6 +363,15 @@ export class Orchestrator {
 
     // ---- credit-on-sweep
     const onSweep = 'onSweep' in w ? w.onSweep : undefined
+    if (onSweep) {
+      const untreasured = [...this.#readers.keys()].filter((id) => !this.#sweepers.has(id))
+      if (untreasured.length) {
+        throw new ConfigError(
+          `No treasury on ${untreasured.join(', ')}: deposits there are never swept, so credit-on-sweep would never credit them. ` +
+            "Use creditPolicy 'on-deposit', or configure a treasury (withTreasury).",
+        )
+      }
+    }
     const recover = async () => {
       if (!('recovery' in w) || !w.recovery || !onSweep) return
       const ids = await collectIds(w.userIds)
@@ -340,36 +413,56 @@ export class Orchestrator {
       amount: t.amount, decimals: this.registry.getAsset(t.assetId).decimals, from: t.from, txHash: t.txHash, blockNumber: t.blockNumber,
       status, schemeId: SCHEME_ID, observedAt: new Date().toISOString(),
     })
+    const indexerCursors = new Map<string, string | undefined>()
+    const warnedNotCovered = new Set<string>()
     const scanDeposits = async () => {
       if (!onDeposit) return
       const ids = await collectIds(w.userIds)
-      for (const [networkId, s] of this.#sweepers) {
-        const family = s.network.family
-        const byAddr = new Map(ids.map((id) => [this.#norm(family, this.#keyring.deriveAddress(id, family)), id]))
+      for (const [networkId, reader] of this.#readers) {
+        const family = reader.network.family
+        const addresses = ids.map((id) => this.#keyring.deriveAddress(id, family))
+        const byAddr = new Map(ids.map((id, i) => [this.#norm(family, addresses[i]!), id]))
         let cursor = cursors.get(networkId)
         let fromBlock: bigint | undefined
         if (!cursor) {
-          const head = (await s.reader.getFinalizedBlock()).number
+          const head = (await reader.getFinalizedBlock()).number
           const lookback = ('depositLookback' in w && w.depositLookback) || 1_000n
           fromBlock = head > lookback ? head - lookback : 0n
         }
-        const r = await s.reader.scanTransfers({ addresses: ids.map((id) => this.#keyring.deriveAddress(id, family)), ...(cursor ? { sinceCursor: cursor } : { fromBlock: fromBlock! }) })
-        for (const t of r.transfers) {
+        const r = await reader.scanTransfers({ addresses, ...(cursor ? { sinceCursor: cursor } : { fromBlock: fromBlock! }) })
+        const transfers = [...r.transfers]
+        // Where the reader is blind (EVM/Tron natives, Aptos), a configured indexer fills the gap.
+        let blind = r.notCovered.filter((a) => this.registry.isEnabled(a))
+        const indexer = this.#indexers[networkId]
+        if (blind.length && indexer?.getIncoming) {
+          const start = indexerCursors.has(networkId) ? undefined : fromBlock ?? 0n
+          const g = await indexer.getIncoming({ addresses, assetIds: blind, ...(indexerCursors.get(networkId) ? { sinceCursor: indexerCursors.get(networkId)! } : start !== undefined ? { fromBlock: start } : {}) })
+          transfers.push(...g.transfers.filter((t) => blind.includes(t.assetId)))
+          indexerCursors.set(networkId, g.nextCursor ?? indexerCursors.get(networkId))
+          blind = []
+        }
+        if (blind.length) {
+          const key = `${networkId}:${blind.join(',')}`
+          if (!warnedNotCovered.has(key)) {
+            warnedNotCovered.add(key)
+            this.#emit({ type: 'deposit.notCovered', networkId, assetIds: blind })
+          }
+        }
+        for (const t of transfers) {
           const userId = byAddr.get(this.#norm(family, t.to))
-          if (!userId || !this.registry.isEnabled(t.assetId)) continue
-          const e = depositEvent(t, userId, 'confirmed') // scanTransfers only returns finalized transfers
+          if (!userId || !this.registry.hasAsset(t.assetId) || !this.registry.isEnabled(t.assetId)) continue
+          const e = depositEvent(t, userId, 'confirmed') // readers and indexers return finalized transfers only
           pending.delete(e.depositId)
           await retrying(onDeposit, e)
         }
-        cursor = r.nextCursor
-        cursors.set(networkId, cursor) // only after every deposit in the batch was delivered
+        cursors.set(networkId, r.nextCursor) // only after every deposit in the batch was delivered
       }
     }
     const settlePending = async () => {
       if (!fast) return
       for (const [id, p] of pending) {
-        const s = this.#sweepers.get(p.event.networkId)
-        const v = await s?.reader.verifyTransfer?.(p.event.txHash, Number(id.split(':').pop()))
+        const rd = this.#readers.get(p.event.networkId)
+        const v = await rd?.verifyTransfer?.(p.event.txHash, Number(id.split(':').pop()), { to: p.event.address, assetId: p.event.assetId })
         if (v?.finalized) {
           pending.delete(id)
           await retrying(fast.onDeposit, { ...p.event, amount: v.transfer.amount, status: 'confirmed' })
@@ -384,10 +477,10 @@ export class Orchestrator {
     }
     if (fast) {
       const ids = await collectIds(w.userIds)
-      for (const [networkId, s] of this.#sweepers) {
+      for (const [networkId, rd] of this.#readers) {
         const indexer = this.#indexers[networkId]
         if (!indexer?.subscribe) throw new ConfigError(`creditBeforeFinality needs an indexer with subscribe() for "${networkId}"`)
-        const family = s.network.family
+        const family = rd.network.family
         const byAddr = new Map(ids.map((id) => [this.#norm(family, this.#keyring.deriveAddress(id, family)), id]))
         unsubscribes.push(await indexer.subscribe({
           addresses: [...byAddr.keys()],
@@ -446,7 +539,7 @@ export class Orchestrator {
    */
   async reconcile(p: ReconcileParams): Promise<ReconcileReport> {
     const s = this.#sweepers.get(p.networkId)
-    if (!s) throw new ConfigError(`no sweeper for "${p.networkId}"`)
+    if (!s) throw new ConfigError(`"${p.networkId}" has no treasury: there are no sweeps to reconcile (deposits stay at user addresses)`)
     const family = s.network.family
     const norm = (a: string) => (family === 'evm' || family === 'sui' || family === 'aptos' ? a.toLowerCase() : a)
     const byAddr = new Map<string, string>()
@@ -514,9 +607,9 @@ export class Orchestrator {
   async handleWebhook(networkId: string, req: WebhookRequest, opts: { userIds: readonly string[] }): Promise<DepositEvent[]> {
     const indexer = this.#indexers[networkId]
     if (!indexer?.parseWebhook) throw new ConfigError(`no webhook-capable indexer configured for "${networkId}"`)
-    const s = this.#sweepers.get(networkId)
-    if (!s) throw new ConfigError(`no sweeper for "${networkId}"`)
-    if (!s.reader.verifyTransfer) throw new ConfigError(`"${networkId}" reader cannot re-verify transfers yet`)
+    const reader = this.#readers.get(networkId)
+    if (!reader) throw new ConfigError(`network "${networkId}" is not enabled`)
+    if (!reader.verifyTransfer) throw new ConfigError(`"${networkId}" reader cannot re-verify transfers yet`)
     let hints
     try {
       hints = await indexer.parseWebhook(req)
@@ -524,18 +617,18 @@ export class Orchestrator {
       if (e instanceof WebhookSignatureError) this.#emit({ type: 'webhook.rejected', networkId, reason: e.message })
       throw e
     }
-    const family = s.network.family
-    const byAddr = new Map(opts.userIds.map((id) => [this.#keyring.deriveAddress(id, family).toLowerCase(), id]))
+    const family = reader.network.family
+    const byAddr = new Map(opts.userIds.map((id) => [this.#norm(family, this.#keyring.deriveAddress(id, family)), id]))
     const out = new Map<string, DepositEvent>()
     for (const h of hints) {
       if (h.timestamp !== undefined && Date.now() - h.timestamp * 1000 > this.#webhookMaxAgeMs) continue // stale
-      const v = await s.reader.verifyTransfer(h.txHash, h.eventIndex, { to: h.to, assetId: h.assetId })
+      const v = await reader.verifyTransfer(h.txHash, h.eventIndex, { to: h.to, assetId: h.assetId })
       if (!v) continue // no such transfer on chain: a hint is not a fact
       const t = v.transfer
       if (!this.registry.hasAsset(t.assetId) || !this.registry.isEnabled(t.assetId)) continue // never introduce assets
-      const userId = byAddr.get(t.to.toLowerCase())
+      const userId = byAddr.get(this.#norm(family, t.to))
       if (!userId) continue
-      this.#nudged.add(userId) // sweep this user on the next tick
+      if (this.#isSweeping(networkId)) this.#nudged.add(userId) // sweep this user on the next tick
       if (!v.finalized) continue // credited only past the finality gate (polling/sweep catches it then)
       const depositId = `${networkId}:${t.txHash}:${t.eventIndex}`
       out.set(depositId, {

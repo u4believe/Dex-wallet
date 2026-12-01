@@ -254,7 +254,7 @@ import { createWalletKit } from '@dex-wallet/sdk'   // + install the chain packa
 const kit = await createWalletKit({
   masterSecret: process.env.MASTER_SECRET!,          // env, fd or KMS — never argv
   expectedFingerprint: 'a91c3f04',                   // set this in production
-  treasury: { evm: '0x…' },                          // required per enabled family; never a fallback
+  treasury: { evm: '0x…' },                          // optional: a family without one is never swept (deposits stay put)
   networks: { base: { rpc: [process.env.BASE_RPC!] } },
   limits: { relayerSpendPerHour: { base: 10n ** 17n }, sweepsPerAddressPerHour: 4 },
 })
@@ -270,6 +270,13 @@ const stop = await kit.watch({
 ```
 
 In production, run signing in the reference signer service (`@dex-wallet/signer-service`), so your application holds no secret at all.
+
+**Sweeping is optional and switchable.**
+- **No treasury on a family:** deposits there stay at each user's own address. There is never a fallback destination: not the relayer, not the master key.
+- **With a treasury:** `kit.setSweeping('off' | 'on', { networkId? })` switches sweeping at any time, and `kit.withTreasury({...})` adds one later.
+- **Crediting:** deposits that stay put need `creditPolicy: 'on-deposit'`.
+
+See [`docs/sweeping-off.md`](docs/sweeping-off.md), including how to reach funds that stay at user addresses.
 
 ## Using `core`
 
