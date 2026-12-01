@@ -10,5 +10,7 @@ export default defineConfig({
       '@dex-wallet/chain-evm': src('../chain-evm/src/index.ts'),
     },
   },
-  test: { testTimeout: 60_000, hookTimeout: 120_000 },
+  test: {
+    // On GitHub, failures become annotations (readable via the public API, no login needed).
+    reporters: process.env.GITHUB_ACTIONS ? ['default', 'github-actions'] : ['default'], testTimeout: 60_000, hookTimeout: 120_000 },
 })
