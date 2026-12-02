@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Orchestration: watch loop, credit-on-sweep, reconcile, relayer health, spend circuit breaker, webhooks.",
   "license": "Apache-2.0",
   "type": "module",
