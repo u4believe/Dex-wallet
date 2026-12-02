@@ -16,7 +16,7 @@ import { SuiGraphQLClient } from '@mysten/sui/graphql'
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519'
 import { Dwp1Keyring, Registry, verifyRegistry, type Asset, type Network, type SweepOutcome } from '@dex-wallet/core'
 import { RestTransport } from '@dex-wallet/jsonrpc'
-import { SuiGraphQL, SuiReader, SuiSweeper, longAddr, normalizeCoinType } from '../src/index.js'
+import { SuiGraphQL, SuiReader, SuiSweeper, longAddr, normalizeCoinType, suiRelayerFromKey } from '../src/index.js'
 
 const ENABLED = process.env.SUI_LOCALNET === '1'
 const SUI = process.env.SUI_CLI ?? join(homedir(), '.local/bin/sui')
@@ -181,6 +181,28 @@ describe.skipIf(!ENABLED || !existsSync(PUBLISH))('P6 — Sui localnet', () => {
     expect(byUser).toEqual(Object.fromEntries(ids.map((id, i) => [id, 3_000_000n * BigInt(i + 1) + (i % 2 ? 500_000n : 0n)])))
     expect(report.missing.length).toBe(6)
   }, 120_000)
+
+  test('custom relayer: your own key ("suiprivkey1…") sponsors the gas; the derived relayer pays nothing', async () => {
+    const own = Ed25519Keypair.generate()
+    const relayer = suiRelayerFromKey(own.getSecretKey())
+    expect(relayer.address).toBe(longAddr(own.toSuiAddress()))
+    await faucetTo(relayer.address)
+    const custom = new SuiSweeper({ network: registry.getNetwork('sui'), registry, keyring: kr, treasury, poolSize: 2, poolCoinBalance: 2n * MIST, relayer })
+    expect(custom.signer.relayerAddress).toBe(relayer.address)
+    const SUI_T = normalizeCoinType('0x2::sui::SUI')
+    const suiOf = async (a: string) => (await sweeper.reader.balanceOf(a, SUI_T)).total
+    const id = 'sui-own-relayer'
+    await mint(longAddr(kr.deriveAddress(id, 'sui')), 2, 1_500_000n)
+    await custom.pool() // the own relayer's gas pool fills itself first (a relayer-only split tx)
+    const derivedBefore = await suiOf(sweeper.signer.relayerAddress)
+    const ownBefore = await suiOf(relayer.address)
+    const r = swept(await custom.sweep(id, 'sui:USDC'))
+    expect(r.amountArrived).toBe(3_000_000n)
+    // exactly the sweep's net gas, charged to the own relayer. It can be negative: deleting the
+    // user's coin objects refunds their storage to whoever sponsors the gas.
+    expect(ownBefore - (await suiOf(relayer.address))).toBe(r.gasCostNative)
+    expect(await suiOf(sweeper.signer.relayerAddress)).toBe(derivedBefore)
+  }, 180_000)
 
   test('address-balance-only deposit is swept (no coin objects at all)', async () => {
     const id = 'sui-ab-only'

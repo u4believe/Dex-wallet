@@ -1,4 +1,4 @@
-export { createWalletKit, WalletKit, type WalletKitConfig } from './kit.js'
+export { createWalletKit, WalletKit, type WalletKitConfig, type RelayerChoice } from './kit.js'
 export {
   Orchestrator, type OrchestratorOptions, type WatchOptions, type CreditOnSweep, type CreditOnDepositFinal, type CreditOnDepositFast,
   type ReconcileParams, type ReconcileReport, type KitEvent, type Limits,

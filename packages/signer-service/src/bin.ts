@@ -12,10 +12,13 @@
  *   SIGNER_AUTH_TOKEN=...         ≥ 32 chars, shared with the calling app
  *   TREASURY_EVM / TREASURY_SOLANA / TREASURY_TRON / TREASURY_SUI / TREASURY_APTOS
  *   NETWORKS_JSON='{"base":{"rpc":["https://..."]}}'
+ *   RELAYER_KEY_EVM_FD=4 / RELAYER_KEY_EVM=...   optional, per family (EVM, SOLANA, TRON, SUI, APTOS):
+ *                                 your own relayer key instead of the one derived from the master secret
  *   PORT=8787  HOST=127.0.0.1
  */
 import { readFileSync } from 'node:fs'
-import { createWalletKit } from '@dex-wallet/sdk'
+import { Secret } from '@dex-wallet/core'
+import { createWalletKit, type RelayerChoice } from '@dex-wallet/sdk'
 import { createSignerService } from './index.js'
 
 const env = process.env
@@ -35,8 +38,17 @@ async function main(): Promise<void> {
   const treasury = Object.fromEntries(
     (['evm', 'solana', 'tron', 'sui', 'aptos'] as const).flatMap((f) => (env[`TREASURY_${f.toUpperCase()}`] ? [[f, env[`TREASURY_${f.toUpperCase()}`]!]] : [])),
   )
+  const relayer: Record<string, RelayerChoice> = {}
+  for (const f of ['evm', 'solana', 'tron', 'sui', 'aptos'] as const) {
+    const name = `RELAYER_KEY_${f.toUpperCase()}`
+    const fd = env[`${name}_FD`]
+    const v = fd ? readFileSync(Number(fd), 'utf8').trim() : env[name]
+    delete env[name]
+    if (v) relayer[f] = { key: new Secret(v) }
+  }
   const kit = await createWalletKit({
     masterSecret: secret,
+    ...(Object.keys(relayer).length ? { relayer } : {}),
     expectedFingerprint: need('EXPECTED_FINGERPRINT'),
     treasury,
     networks: JSON.parse(need('NETWORKS_JSON')),

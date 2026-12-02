@@ -1,6 +1,6 @@
 import { secp256k1 } from '@noble/curves/secp256k1.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
-import { ConfigError, assertTreasuryAddress, toChecksumAddress, type Dwp1Keyring } from '@dex-wallet/core'
+import { ConfigError, RelayerKey, assertTreasuryAddress, toChecksumAddress, type Dwp1Keyring, type Secret } from '@dex-wallet/core'
 import {
   SELECTORS,
   SWEEPER_ADDRESS,
@@ -81,6 +81,19 @@ const eq = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 export function signDigestWithKey(privateKey: Uint8Array, digest: Uint8Array): Signature {
   const rec = secp256k1.sign(digest, privateKey, { prehash: false, format: 'recovered', lowS: true })
   return { yParity: rec[0] as 0 | 1, r: BigInt('0x' + bytesToHex(rec.subarray(1, 33))), s: BigInt('0x' + bytesToHex(rec.subarray(33, 65))) }
+}
+
+/**
+ * A relayer from your own private key instead of the master secret: 32-byte hex
+ * (a MetaMask export). The same key string also works for `tronRelayerFromKey`.
+ */
+export function evmRelayerFromKey(key: string | Secret<string> | RelayerKey): DigestSigner {
+  const k = key instanceof RelayerKey ? key : RelayerKey.fromSecret('evm', key)
+  if (k.family !== 'evm') throw new ConfigError(`an EVM relayer needs an evm key, got a ${k.family} key`)
+  return {
+    address: k.address,
+    signDigest: async (digest) => k.withKey((m) => signDigestWithKey(m.privateKey, digest)),
+  }
 }
 
 /** The relayer derived from (or pasted as) the master secret. */

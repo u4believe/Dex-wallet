@@ -15,6 +15,7 @@ export {
   type DerivedAddress,
   type UserIndices,
 } from './dwp1.js'
+export { RelayerKey } from './relayer-key.js'
 export { slip10Master, slip10Child, slip10DerivePath, HARDENED } from './slip10.js'
 export * from './registry/types.js'
 export { Registry, defineAsset, defineNetwork, type RegistryConfig, type NetworkConfig } from './registry/registry.js'

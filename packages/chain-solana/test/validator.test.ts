@@ -5,7 +5,9 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { Dwp1Keyring, Registry, RegistryVerificationError, verifyRegistry, type SweepOutcome } from '@dex-wallet/core'
-import { PROGRAM, SolanaReader, SolanaSweeper, associatedTokenAddress, findProgramAddress } from '../src/index.js'
+import { ed25519 } from '@noble/curves/ed25519.js'
+import { base58 } from '@scure/base'
+import { PROGRAM, SolanaReader, SolanaSweeper, associatedTokenAddress, findProgramAddress, solanaRelayerFromKey } from '../src/index.js'
 import { startValidator, type Validator } from './validator.js'
 
 const ENABLED = process.env.SOLANA_VALIDATOR === '1'
@@ -128,6 +130,27 @@ describe.skipIf(!ENABLED)('P4 gate — solana-test-validator', () => {
       expect(r.gasCostNative).toBeLessThanOrEqual(dry.plan.maxRelayerCostNative)
       expect((await sweeper.sweep(userId, 'solana:USDC')).status).toBe('skipped')
     }
+  }, 180_000)
+
+  test('custom relayer: your own key (Phantom base58 export) is the fee payer and gets the rent back', async () => {
+    const seed = ed25519.utils.randomSecretKey()
+    const exported = base58.encode(Uint8Array.from([...seed, ...ed25519.getPublicKey(seed)]))
+    const own = solanaRelayerFromKey(exported)
+    await v.airdrop(own.address, 2n * SOL)
+    const custom = new SolanaSweeper({ network: registry.getNetwork('solana'), registry, keyring: kr, treasury: TREASURY, pollMs: 300, relayer: own })
+    expect(custom.relayerAddress).toBe(own.address)
+    const userId = 'usdc-own-relayer'
+    const user = kr.deriveAddress(userId, 'solana')
+    await v.mintTo(USDC, user, 5_000_000n)
+    await v.waitFinalized(async () => (await custom.reader.tokenAccounts(user, USDC, 'finalized')).some((a) => a.amount === 5_000_000n))
+    await v.waitFinalized(finalizedSol(own.address, 2n * SOL))
+    const derivedBefore = await v.balance(relayer)
+    const ownBefore = await v.balance(own.address)
+    const r = swept(await custom.sweep(userId, 'solana:USDC'))
+    expect(r.amountArrived).toBe(5_000_000n)
+    // the treasury ATA exists already: the own relayer pays the fee and receives the user ATA's rent
+    expect((await v.balance(own.address)) - ownBefore).toBe(r.rentReclaimedNative! - r.gasCostNative)
+    expect(await v.balance(relayer)).toBe(derivedBefore)
   }, 180_000)
 
   test('only finalized funds are swept', async () => {

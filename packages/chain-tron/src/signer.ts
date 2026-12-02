@@ -1,4 +1,4 @@
-import { ConfigError, assertTreasuryAddress, type Dwp1Keyring } from '@dex-wallet/core'
+import { ConfigError, RelayerKey, assertTreasuryAddress, type Dwp1Keyring, type Secret } from '@dex-wallet/core'
 import { TRC20_TRANSFER, decodeRawData, evmWordAddr, signTxId, txId, type RawData } from './tx.js'
 
 /**
@@ -20,6 +20,13 @@ export class SigningRefusedError extends ConfigError {
 export interface TronTxSigner {
   readonly address: string
   signTxId(txIdHex: string): Promise<string>
+}
+
+/** A relayer from your own key: 32-byte hex (a TronLink export; a MetaMask key works too, same curve). */
+export function tronRelayerFromKey(key: string | Secret<string> | RelayerKey): TronTxSigner {
+  const k = key instanceof RelayerKey ? key : RelayerKey.fromSecret('tron', key)
+  if (k.family !== 'tron') throw new ConfigError(`a Tron relayer needs a tron key, got a ${k.family} key`)
+  return { address: k.address, signTxId: async (id) => k.withKey((x) => signTxId(id, x.privateKey)) }
 }
 
 export function keyringTronRelayer(keyring: Dwp1Keyring): TronTxSigner {

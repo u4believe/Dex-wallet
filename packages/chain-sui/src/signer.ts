@@ -1,4 +1,4 @@
-import { ConfigError, assertTreasuryAddress, type Dwp1Keyring } from '@dex-wallet/core'
+import { ConfigError, RelayerKey, assertTreasuryAddress, type Dwp1Keyring, type Secret } from '@dex-wallet/core'
 import {
   decodeTransactionData, longAddr, serializeSignature, signEd25519, signingDigest, structTagToString,
   type Argument, type ObjectRef, type TransactionData,
@@ -25,6 +25,17 @@ export interface SuiDigestSigner {
   readonly address: string
   readonly publicKey: Uint8Array
   signDigest(digest: Uint8Array): Promise<Uint8Array>
+}
+
+/** A relayer (gas sponsor) from your own key: "suiprivkey1…" (Ed25519) or 32-byte hex. */
+export function suiRelayerFromKey(key: string | Secret<string> | RelayerKey): SuiDigestSigner {
+  const k = key instanceof RelayerKey ? key : RelayerKey.fromSecret('sui', key)
+  if (k.family !== 'sui') throw new ConfigError(`a Sui relayer needs a sui key, got a ${k.family} key`)
+  return {
+    address: longAddr(k.address),
+    publicKey: Uint8Array.from(k.publicKey),
+    signDigest: async (d) => k.withKey((x) => ed25519.sign(d, x.privateKey)),
+  }
 }
 
 export function keyringSuiRelayer(keyring: Dwp1Keyring): SuiDigestSigner {

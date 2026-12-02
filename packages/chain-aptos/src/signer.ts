@@ -1,5 +1,5 @@
 import { ed25519 } from '@noble/curves/ed25519.js'
-import { ConfigError, assertTreasuryAddress, type Dwp1Keyring } from '@dex-wallet/core'
+import { ConfigError, RelayerKey, assertTreasuryAddress, type Dwp1Keyring, type Secret } from '@dex-wallet/core'
 import { decodeRawTransaction, feePayerSigningMessage, longAddr, signedFeePayerTx, type RawTransaction } from './tx.js'
 
 /**
@@ -21,6 +21,17 @@ export interface AptosMessageSigner {
   readonly address: string
   readonly publicKey: Uint8Array
   signMessage(message: Uint8Array): Promise<Uint8Array>
+}
+
+/** A relayer (fee payer) from your own key: "ed25519-priv-0x…" (Petra export) or 32-byte hex. */
+export function aptosRelayerFromKey(key: string | Secret<string> | RelayerKey): AptosMessageSigner {
+  const k = key instanceof RelayerKey ? key : RelayerKey.fromSecret('aptos', key)
+  if (k.family !== 'aptos') throw new ConfigError(`an Aptos relayer needs an aptos key, got a ${k.family} key`)
+  return {
+    address: k.address,
+    publicKey: Uint8Array.from(k.publicKey),
+    signMessage: async (m) => k.withKey((x) => ed25519.sign(m, x.privateKey)),
+  }
 }
 
 export function keyringAptosRelayer(keyring: Dwp1Keyring): AptosMessageSigner {

@@ -340,7 +340,7 @@ footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; gap: 10
           <h3>Operations</h3>
           <div class="pkgs">
             <div class="pkg"><div class="pkg-name"><span class="pkg-id">@dex-wallet/signer-service</span><span class="ver">bin: dex-wallet-signer</span></div><p>A small separate process that is the only holder of the master secret. Its one operation is "sweep this user's asset to the treasury fixed in its own config".</p><div class="pkg-foot"><div class="cmd cmd-sm"><code id="pkg-signer-service">npm i @dex-wallet/signer-service</code><button class="copy" type="button" data-copy="pkg-signer-service" aria-label="Copy install command for @dex-wallet/signer-service">Copy</button></div><a class="pkg-link" href="https://www.npmjs.com/package/@dex-wallet/signer-service" target="_blank" rel="noopener">npm ↗</a></div></div>
-            <div class="pkg"><div class="pkg-name"><span class="pkg-id">@dex-wallet/cli</span><span class="ver">bin: dex-wallet</span></div><p><code>fingerprint</code>, <code>derive</code>, <code>verify-registry</code>, <code>sweep</code> (dry run unless <code>--execute</code>), <code>relayer-health</code>. Reads the secret from the environment, never from arguments.</p><div class="pkg-foot"><div class="cmd cmd-sm"><code id="pkg-cli">npm i @dex-wallet/cli</code><button class="copy" type="button" data-copy="pkg-cli" aria-label="Copy install command for @dex-wallet/cli">Copy</button></div><a class="pkg-link" href="https://www.npmjs.com/package/@dex-wallet/cli" target="_blank" rel="noopener">npm ↗</a></div></div>
+            <div class="pkg"><div class="pkg-name"><span class="pkg-id">@dex-wallet/cli</span><span class="ver">bin: dex-wallet</span></div><p><code>fingerprint</code>, <code>derive</code>, <code>relayers</code>, <code>verify-registry</code>, <code>sweep</code> (dry run unless <code>--execute</code>), <code>relayer-health</code>. Reads the secret and any own relayer keys from the environment, never from arguments.</p><div class="pkg-foot"><div class="cmd cmd-sm"><code id="pkg-cli">npm i @dex-wallet/cli</code><button class="copy" type="button" data-copy="pkg-cli" aria-label="Copy install command for @dex-wallet/cli">Copy</button></div><a class="pkg-link" href="https://www.npmjs.com/package/@dex-wallet/cli" target="_blank" rel="noopener">npm ↗</a></div></div>
             <div class="pkg"><div class="pkg-name"><span class="pkg-id">@dex-wallet/nonce-redis</span><span class="ver">EVM</span></div><p>A shared relayer nonce store over Redis, for running several sweeper processes against one relayer.</p><div class="pkg-foot"><div class="cmd cmd-sm"><code id="pkg-nonce-redis">npm i @dex-wallet/nonce-redis</code><button class="copy" type="button" data-copy="pkg-nonce-redis" aria-label="Copy install command for @dex-wallet/nonce-redis">Copy</button></div><a class="pkg-link" href="https://www.npmjs.com/package/@dex-wallet/nonce-redis" target="_blank" rel="noopener">npm ↗</a></div></div>
           </div>
         </div>
@@ -393,6 +393,20 @@ footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; gap: 10
   onError: (e) =&gt; log.error(e.message),
 })</code></pre>
         </div>
+        <div class="stp" id="relayers">
+          <h3><span class="n">+</span>Who pays the gas</h3>
+          <p>Each chain family has one relayer that pays every fee, so user addresses never need native coin. By default it is derived from the master secret. Per family you can use your own key instead, in your wallet's usual export format, or a signer backed by a KMS or HSM. The signing guards apply to every relayer: it can only pay gas, and funds can only go to your treasury.</p>
+<pre><code>createWalletKit({
+  ...,
+  relayer: {
+    evm:   { key: process.env.RELAYER_KEY_EVM! },   <span class="c">// MetaMask export (32-byte hex)</span>
+    tron:  { key: process.env.RELAYER_KEY_TRON! },  <span class="c">// TronLink export; a MetaMask key works too</span>
+    aptos: <span class="s">'master'</span>,                             <span class="c">// or leave it out: derived from the master secret</span>
+  },
+})
+kit.getRelayerAddresses()   <span class="c">// { evm: '0x…', tron: 'T…', aptos: '0x…' }  fund these</span></code></pre>
+          <p class="note">Formats: Solana takes a Phantom base58 export or a solana-keygen array, Sui a <code>suiprivkey1…</code> Ed25519 key, Aptos a Petra <code>ed25519-priv-0x…</code> export. Mistakes fail when the kit is created. From the command line, <code>npx dex-wallet relayers</code> prints every relayer address to fund, offline. Full reference: <a href="https://github.com/u4believe/Dex-wallet/blob/main/docs/relayers.md" target="_blank" rel="noopener">docs/relayers.md</a>. Available from 0.2.0.</p>
+        </div>
         <div class="two">
           <div>
             <h4>Try it first from the command line</h4>
@@ -403,7 +417,7 @@ footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; gap: 10
             <p><code>creditPolicy: 'on-deposit'</code> credits at finality without waiting for a sweep.</p>
             <p><code>sweeping: 'off'</code> or no treasury keeps deposits at the user addresses.</p>
             <p><code>indexers</code> plug in Alchemy, Helius, TronGrid or the Aptos indexer.</p>
-            <p><code>relayer</code> moves the gas payer to a separate key.</p>
+            <p><code>relayer</code> uses <a href="#relayers">your own key or a KMS signer</a> per chain instead of the derived one.</p>
           </div>
         </div>
       </div>
@@ -444,7 +458,7 @@ npx dex-wallet fingerprint</code></pre><button class="copy" type="button" data-c
         </div>
         <div class="stp">
           <h3><span class="n">3</span>Write <code>config.json</code></h3>
-          <p>Free API keys from TronGrid and Aptos Labs keep public rate limits from failing a sweep. Remove <code>sweeperOptions</code> to try without them. Never put the secret in this file.</p>
+          <p>Free API keys keep public rate limits from failing a sweep: get a TronGrid key at <a href="https://www.trongrid.io/register" target="_blank" rel="noopener">trongrid.io</a> (create it in the <a href="https://www.trongrid.io/dashboard" target="_blank" rel="noopener">dashboard</a>) and an Aptos key at <a href="https://geomi.dev/" target="_blank" rel="noopener">geomi.dev</a> (Aptos Labs' developer portal, formerly Aptos Build). Remove <code>sweeperOptions</code> to try without them. Never put the secret in this file.</p>
           <div class="codebox"><pre><code id="mn-config">{
   "networks": {
     "base":  { "rpc": ["https://mainnet.base.org"] },
@@ -464,9 +478,10 @@ npx dex-wallet fingerprint</code></pre><button class="copy" type="button" data-c
         </div>
         <div class="stp">
           <h3><span class="n">4</span>Check the registry and get the addresses</h3>
-          <p><code>verify-registry</code> compares each token's on-chain details with the built-in registry; every line should pass. <code>relayer-health</code> prints each relayer address and its gas balance.</p>
+          <p><code>verify-registry</code> compares each token's on-chain details with the built-in registry; every line should pass. <code>relayers</code> prints the relayer address to fund on each chain, with no network access. <code>relayer-health</code> adds each relayer's gas balance. To pay gas from your own key instead, set <code>DEX_WALLET_RELAYER_EVM</code>, <code>_TRON</code> or <code>_APTOS</code> the same way as the secret (0.2.0 and later).</p>
           <div class="codebox"><pre><code id="mn-addr">npx dex-wallet verify-registry --config config.json
 npx dex-wallet derive alice
+npx dex-wallet relayers
 npx dex-wallet relayer-health --config config.json</code></pre><button class="copy" type="button" data-copy="mn-addr">Copy</button></div>
         </div>
         <div class="stp">

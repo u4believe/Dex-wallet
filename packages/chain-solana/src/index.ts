@@ -1,11 +1,12 @@
 import type { ChainAdapterFactory } from '@dex-wallet/core'
 import { SolanaSweeper } from './sweeper.js'
 import type { Ed25519MessageSigner } from './signer.js'
+import { solanaRelayerFromKey } from './signer.js'
 import { SolanaReader } from './reader.js'
 
 export { SolanaReader, type SolanaReaderOptions, type TokenAccount } from './reader.js'
 export { SolanaSweeper, type SolanaSweeperOptions } from './sweeper.js'
-export { SolanaSweepSigner, SigningRefusedError, keyringSolanaRelayer, type Ed25519MessageSigner, type SolanaSweepPolicy } from './signer.js'
+export { SolanaSweepSigner, SigningRefusedError, keyringSolanaRelayer, solanaRelayerFromKey, type Ed25519MessageSigner, type SolanaSweepPolicy } from './signer.js'
 export {
   PROGRAM, TOKEN_PROGRAMS, associatedTokenAddress, findProgramAddress, createProgramAddress,
   compileV0, decodeV0, serializeTransaction, compactU16, describeInstruction, ix,
@@ -21,5 +22,6 @@ const adapter: ChainAdapterFactory = {
     ...(o.fetch ? { fetch: o.fetch } : {}),
     ...(o.extra ?? {}),
   }),
+  relayerFromKey: (key) => solanaRelayerFromKey(key),
 }
 export const solanaAdapter: ChainAdapterFactory = Object.freeze(adapter)

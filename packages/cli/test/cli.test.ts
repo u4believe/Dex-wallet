@@ -71,4 +71,49 @@ describe('dex-wallet CLI', () => {
     expect(await run(['relayer-health', '--config', cfg], y)).toBe(1)
     expect(y.errs[0]).toMatch(/fingerprint/)
   })
+
+  test('relayers: every family\'s relayer address, offline, derived from the secret', async () => {
+    const x = io()
+    expect(await run(['relayers'], x)).toBe(0)
+    const rows = x.lines.map((l) => JSON.parse(l))
+    expect(rows.map((r) => r.family)).toEqual(['evm', 'tron', 'solana', 'sui', 'aptos'])
+    for (const r of rows) expect(r).toMatchObject({ address: kr.relayerAddress(r.family), source: 'derived' })
+    const y = io()
+    expect(await run(['relayers', '--family', 'tron'], y)).toBe(0)
+    expect(y.lines.length).toBe(1)
+  })
+
+  test('own relayer key from DEX_WALLET_RELAYER_EVM: shown by relayers and relayer-health, and it pays for the sweep', async () => {
+    const own = Wallet.createRandom()
+    const x = { ...io(), env: { DEX_WALLET_SECRET: MNEMONIC, DEX_WALLET_RELAYER_EVM: own.privateKey } }
+    expect(await run(['relayers', '--family', 'evm'], x)).toBe(0)
+    expect(JSON.parse(x.lines[0]!)).toEqual({ family: 'evm', address: own.address, source: 'own-key' })
+    expect(await run(['relayer-health', '--config', cfg], x)).toBe(0)
+    expect(JSON.parse(x.lines[1]!)).toMatchObject({ networkId: 'base', address: own.address })
+
+    await a.setBalanceFor(own.address, parseEther('1'))
+    await (await usdc.getFunction('mint')(kr.deriveAddress('cli-own', 'evm'), 2_000_000n)).wait()
+    await a.finalize()
+    const derivedBefore = await a.provider.getBalance(kr.relayerAddress('evm'))
+    const ownBefore = await a.provider.getBalance(own.address)
+    expect(await run(['sweep', 'cli-own', '--asset', 'base:USDC', '--config', cfg, '--execute'], x)).toBe(0)
+    expect(JSON.parse(x.lines[2]!)).toMatchObject({ status: 'swept' })
+    expect(await a.provider.getBalance(own.address)).toBeLessThan(ownBefore)
+    expect(await a.provider.getBalance(kr.relayerAddress('evm'))).toBe(derivedBefore)
+  })
+
+  test('relayer keys are refused in the config file and on the command line', async () => {
+    const bad = join(mkdtempSync(join(tmpdir(), 'dwk-cli-')), 'bad-relayer.json')
+    writeFileSync(bad, JSON.stringify({ treasury: {}, networks: {}, relayer: { evm: { key: 'x' } } }))
+    const x = io()
+    expect(await run(['relayer-health', '--config', bad], x)).toBe(1)
+    expect(x.errs[0]).toMatch(/must not contain relayer keys/)
+    expect(await run(['relayers', '--family', '0x' + '33'.repeat(32)], x)).toBe(2)
+    // a 0.1.0-style config with relayer 'master' still works
+    const ok = join(mkdtempSync(join(tmpdir(), 'dwk-cli-')), 'master.json')
+    writeFileSync(ok, JSON.stringify({ treasury: { evm: TREASURY }, networks: { base: { rpc: [a.url] } }, relayer: { evm: 'master' } }))
+    const y = io()
+    expect(await run(['relayer-health', '--config', ok], y)).toBe(0)
+    expect(JSON.parse(y.lines[0]!)).toMatchObject({ address: kr.relayerAddress('evm') })
+  })
 })
