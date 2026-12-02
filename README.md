@@ -21,6 +21,16 @@ Deterministic per-user deposit addresses on EVM, Tron, Solana, Sui and Aptos, de
 - Normalisation: NFC, trimmed, **not** case-folded, then UTF-8. Empty ids and ids over 256 bytes are rejected.
 - Funds at an address from an old id are recoverable only if you still know the old id. Do not rotate ids.
 
+## Relayers
+
+A relayer per chain family pays every fee, so user addresses never need native coin. By default each is derived from the master secret. You can give your own key or a KMS signer per family instead:
+
+```ts
+createWalletKit({ ..., relayer: { evm: { key: process.env.RELAYER_KEY_EVM! }, tron: 'master' } })
+```
+
+`npx dex-wallet relayers` prints every relayer address to fund, offline. Key formats, signer interfaces, CLI variables and RPC API keys: [docs/relayers.md](docs/relayers.md).
+
 ## Status
 
 | Phase | State |

@@ -5,6 +5,7 @@ import {
   Registry,
   Secret,
   assertTreasuryAddress,
+  validateAddress,
   type Asset,
   type Balance,
   type ChainAdapterFactory,
@@ -14,6 +15,7 @@ import {
   type Network,
   type NetworkConfig,
   type PriceSource,
+  type RelayerSigner,
   type RawTransfer,
   type RegistryReport,
   type SweepOutcome,
@@ -37,6 +39,43 @@ const PACKAGES: Readonly<Record<Family, string>> = {
 }
 const EXPORTS: Readonly<Record<Family, string>> = { evm: 'evmAdapter', tron: 'tronAdapter', solana: 'solanaAdapter', sui: 'suiAdapter', aptos: 'aptosAdapter' }
 
+/** One family's relayer: the master-derived one, your own private key, or a signer object. */
+export type RelayerChoice = 'master' | { key: string | Secret<string> } | RelayerSigner
+
+/** The methods each family's relayer signer must have (its interface lives in that chain package). */
+const SIGNER_SHAPE: Readonly<Record<Family, { methods: readonly string[]; publicKey?: true }>> = {
+  evm: { methods: ['signDigest'] },
+  tron: { methods: ['signTxId'] },
+  solana: { methods: ['signMessage'] },
+  sui: { methods: ['signDigest'], publicKey: true },
+  aptos: { methods: ['signMessage'], publicKey: true },
+}
+
+const isKeyChoice = (c: unknown): c is { key: string | Secret<string> } =>
+  typeof c === 'object' && c !== null && 'key' in c && !('address' in c)
+
+function resolveRelayer(family: Family, choice: RelayerChoice | undefined, adapter: ChainAdapterFactory): RelayerSigner | undefined {
+  if (choice === undefined || choice === 'master') return undefined
+  if (isKeyChoice(choice)) {
+    if (!adapter.relayerFromKey) throw new ConfigError(`${PACKAGES[family]} cannot build a relayer from a key; upgrade it`)
+    return adapter.relayerFromKey(choice.key)
+  }
+  const s = choice as unknown as Record<string, unknown>
+  const shape = SIGNER_SHAPE[family]
+  const missing = [
+    ...(typeof s.address === 'string' ? [] : ['address']),
+    ...shape.methods.filter((m) => typeof s[m] !== 'function'),
+    ...(shape.publicKey && !(s.publicKey instanceof Uint8Array) ? ['publicKey'] : []),
+  ]
+  if (missing.length) {
+    throw new ConfigError(`relayer.${family} is not a ${family} relayer signer: missing ${missing.join(', ')}. Pass 'master', { key }, or a signer from ${PACKAGES[family]}`)
+  }
+  if (!validateAddress(family, s.address as string).ok) throw new ConfigError(`relayer.${family}.address is not a valid ${family} address`)
+  return choice as RelayerSigner
+}
+
+const sameAddress = (a: string, b: string) => a === b || (a.startsWith('0x') && a.toLowerCase() === b.toLowerCase())
+
 export interface WalletKitConfig {
   /** A BIP-39 mnemonic or a 0x 32-byte key. Pass it from the environment, a file descriptor or a KMS — never argv. */
   masterSecret: string | Secret<string>
@@ -56,8 +95,13 @@ export interface WalletKitConfig {
    * treasury exists. Switch at runtime with kit.setSweeping().
    */
   sweeping?: 'on' | 'off' | Record<string, 'on' | 'off'>
-  /** 'master' (default) or, per family, a KMS-backed signer from that family's package. */
-  relayer?: 'master' | Partial<Record<Family, 'master' | unknown>>
+  /**
+   * Who pays the gas, per family. Default 'master': a relayer derived from the master secret.
+   * Per family you can instead give your own private key (`{ key }`, see RelayerKey for the
+   * accepted formats) or a signer object, e.g. one backed by a KMS or HSM. Families left out
+   * use the master-derived relayer. The signing guards apply to every kind of relayer.
+   */
+  relayer?: 'master' | Partial<Record<Family, RelayerChoice>>
   /** Present = enabled. */
   networks: Record<string, NetworkConfig>
   assets?: Record<string, { enabled: boolean }>
@@ -125,7 +169,11 @@ export async function createWalletKit(config: WalletKitConfig): Promise<WalletKi
       if (!t) continue
       if (!FAMILIES.includes(family)) throw new ConfigError(`Unknown family "${family}" in treasury`)
       treasury[family] = assertTreasuryAddress(family, t)
-      if (treasury[family] === keyring.relayerAddress(family)) throw new ConfigError(`The ${family} treasury must not be the relayer address`)
+    }
+    if (config.relayer !== undefined && config.relayer !== 'master') {
+      for (const family of Object.keys(config.relayer)) {
+        if (!FAMILIES.includes(family as Family)) throw new ConfigError(`Unknown family "${family}" in relayer`)
+      }
     }
     const sweepingFor = (networkId: string): 'on' | 'off' =>
       typeof config.sweeping === 'string' ? config.sweeping : config.sweeping?.[networkId] ?? 'on'
@@ -133,6 +181,7 @@ export async function createWalletKit(config: WalletKitConfig): Promise<WalletKi
     const sweepers: SweeperAdapter[] = []
     const readers: ChainReader[] = []
     const adapters = new Map<Family, ChainAdapterFactory>()
+    const relayers = new Map<Family, RelayerSigner | undefined>() // one per family, shared by its networks
     for (const network of registry.enabledNetworks()) {
       const family = network.family
       if (!adapters.has(family)) adapters.set(family, await loadAdapter(family, config.adapters))
@@ -143,13 +192,24 @@ export async function createWalletKit(config: WalletKitConfig): Promise<WalletKi
         readers.push(adapters.get(family)!.createReader(network, registry, config.fetch ? { fetch: config.fetch } : {}))
         continue
       }
-      const relayer = config.relayer === undefined || config.relayer === 'master' ? undefined : config.relayer[family]
+      if (!relayers.has(family)) {
+        const choice = config.relayer === undefined || config.relayer === 'master' ? undefined : config.relayer[family]
+        relayers.set(family, resolveRelayer(family, choice, adapters.get(family)!))
+      }
+      const relayer = relayers.get(family)
       sweepers.push(adapters.get(family)!.createSweeper({
         network, registry, keyring, treasury: treasury[family]!,
-        ...(relayer && relayer !== 'master' ? { relayer } : {}),
+        ...(relayer ? { relayer } : {}),
         ...(config.fetch ? { fetch: config.fetch } : {}),
         ...(config.sweeperOptions?.[network.id] ? { extra: config.sweeperOptions[network.id] } : {}),
       }))
+    }
+
+    // Checked against the relayer actually in use (derived, key or signer), not only the derived one.
+    for (const sw of sweepers) {
+      if (sameAddress(sw.relayerAddress, sw.treasuryAddress)) {
+        throw new ConfigError(`The ${sw.network.family} treasury must not be the relayer address`)
+      }
     }
 
     const log = redactingLogger(config.logger)

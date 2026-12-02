@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as sdk from '@aptos-labs/ts-sdk'
 import { Dwp1Keyring, Registry, verifyRegistry, type Asset, type Network, type SweepOutcome } from '@dex-wallet/core'
-import { AptosReader, AptosSweeper } from '../src/index.js'
+import { AptosReader, AptosSweeper, aptosRelayerFromKey } from '../src/index.js'
 
 const ENABLED = process.env.APTOS_LOCALNET === '1'
 const APTOS = process.env.APTOS_CLI ?? join(homedir(), '.local/bin/aptos')
@@ -105,6 +105,25 @@ describe.skipIf(!ENABLED)('P6 — Aptos localnet', () => {
     const r = await verifyRegistry(registry, [new AptosReader(registry.getNetwork('aptos'), registry)])
     expect(r.checked).toEqual(['aptos:USDC'])
   }, 60_000)
+
+  test('custom relayer: your own key (Petra "ed25519-priv-0x…") is the fee payer; the derived relayer pays nothing', async () => {
+    const own = sdk.Account.generate()
+    const exported = 'ed25519-priv-' + own.privateKey.toString().replace(/^ed25519-priv-/, '')
+    const relayer = aptosRelayerFromKey(exported)
+    expect(relayer.address).toBe(own.accountAddress.toStringLong())
+    await fund(relayer.address, 2n * OCTA)
+    const custom = new AptosSweeper({ network: registry.getNetwork('aptos'), registry, keyring: kr, treasury, pollMs: 300, relayer })
+    expect(custom.relayerAddress).toBe(relayer.address)
+    const userId = 'aptos-own-relayer'
+    await mintUsdc(kr.deriveAddress(userId, 'aptos'), 7_000_000n)
+    const derivedBefore = await aptOf(sweeper.relayerAddress)
+    const ownBefore = await aptOf(relayer.address)
+    const r = swept(await custom.sweep(userId, 'aptos:USDC'))
+    expect(r.amountArrived).toBe(7_000_000n)
+    expect(ownBefore - (await aptOf(relayer.address))).toBe(r.gasCostNative)
+    expect(r.gasCostNative).toBeGreaterThan(0n)
+    expect(await aptOf(sweeper.relayerAddress)).toBe(derivedBefore)
+  }, 120_000)
 
   test('USDC from a never-used address: fee payer sponsors, user holds zero APT throughout', async () => {
     const userId = 'aptos-usdc-1'

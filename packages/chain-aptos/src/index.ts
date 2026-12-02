@@ -1,10 +1,11 @@
 import type { ChainAdapterFactory } from '@dex-wallet/core'
 import { AptosSweeper } from './sweeper.js'
 import type { AptosMessageSigner } from './signer.js'
+import { aptosRelayerFromKey } from './signer.js'
 import { AptosReader } from './sweeper.js'
 
 export { AptosReader, AptosSweeper, type AptosSweeperOptions } from './sweeper.js'
-export { AptosSweepSigner, SigningRefusedError, keyringAptosRelayer, type AptosMessageSigner, type AptosSweepPolicy } from './signer.js'
+export { AptosSweepSigner, SigningRefusedError, keyringAptosRelayer, aptosRelayerFromKey, type AptosMessageSigner, type AptosSweepPolicy } from './signer.js'
 export {
   encodeRawTransaction, decodeRawTransaction, feePayerSigningMessage, signedFeePayerTx, txHash, primaryStoreAddress,
   APT_METADATA, FRAMEWORK, type RawTransaction, type SweepPayload,
@@ -19,5 +20,6 @@ const adapter: ChainAdapterFactory = {
     ...(o.fetch ? { fetch: o.fetch } : {}),
     ...(o.extra ?? {}),
   }),
+  relayerFromKey: (key) => aptosRelayerFromKey(key),
 }
 export const aptosAdapter: ChainAdapterFactory = Object.freeze(adapter)

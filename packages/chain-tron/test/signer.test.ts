@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { Dwp1Keyring } from '@dex-wallet/core'
-import { SigningRefusedError, TronSweepSigner, encodeRawData, encodeTrc20Transfer, keyringTronRelayer, type TronContract } from '../src/index.js'
+import { secp256k1 } from '@noble/curves/secp256k1.js'
+import { hexToBytes } from '@noble/hashes/utils.js'
+import { Dwp1Keyring, tronCodec } from '@dex-wallet/core'
+import { SigningRefusedError, TronSweepSigner, encodeRawData, encodeTrc20Transfer, keyringTronRelayer, tronRelayerFromKey, txId, type TronContract } from '../src/index.js'
 
 const kr = Dwp1Keyring.fromMasterSecret('abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about')
 const USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
@@ -73,4 +75,25 @@ test('construction and treasury == user', () => {
   expect(() => new TronSweepSigner(kr, keyringTronRelayer(kr), { treasury: relayer, tokens: [], maxDelegateSun: 1n, maxDripSun: 1n })).toThrow(/relayer/)
   const s = new TronSweepSigner(kr, keyringTronRelayer(kr), { treasury: user, tokens: [], maxDelegateSun: 1n, maxDripSun: 1n })
   expect(() => s.userAddress('u1')).toThrow(SigningRefusedError)
+})
+
+describe('custom relayer key (tronRelayerFromKey)', () => {
+  // Hardhat/anvil account #0, a published test key: a MetaMask key works on Tron too (same curve). NEVER FUND.
+  const KEY = 'ac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+  const own = tronRelayerFromKey(KEY)
+  const ownSigner = new TronSweepSigner(kr, own, { treasury: TREASURY, tokens: [USDT], maxDelegateSun: 10_000_000_000n, maxDripSun: 30_000_000n, now: () => now })
+
+  test('the signature recovers to the custom key\'s own Tron address', async () => {
+    expect(own.address).toBe(tronCodec.publicKeyToAddress(secp256k1.getPublicKey(hexToBytes(KEY), true)))
+    const rawData = raw({ type: 'AccountCreateContract', owner: own.address, account: user })
+    const sig = await ownSigner.signRelayer('u1', rawData)
+    const recovered = secp256k1.Signature.fromBytes(hexToBytes(sig.slice(0, 128)), 'compact').addRecoveryBit(parseInt(sig.slice(128), 16) - 27)
+      .recoverPublicKey(hexToBytes(txId(rawData)))
+    expect(tronCodec.publicKeyToAddress(recovered.toBytes(true))).toBe(own.address)
+  })
+
+  test('the guards still apply: no other owner, no other receiver', async () => {
+    await expect(ownSigner.signRelayer('u1', raw({ type: 'TransferContract', owner: own.address, to: ATTACKER, amount: 1n }))).rejects.toBeInstanceOf(SigningRefusedError)
+    await expect(ownSigner.signRelayer('u1', raw({ type: 'AccountCreateContract', owner: relayer, account: user }))).rejects.toBeInstanceOf(SigningRefusedError)
+  })
 })

@@ -3,6 +3,7 @@ import type { Registry } from './registry/registry.js'
 import type { Asset, Network } from './registry/types.js'
 import type { OnChainAssetMetadata, RegistryReader } from './registry/verify.js'
 import type { Dwp1Keyring } from './dwp1.js'
+import type { Secret } from './secret.js'
 import type { SweeperAdapter } from './sweep.js'
 
 /**
@@ -123,6 +124,13 @@ export interface ChainAdapterFactory {
   readonly family: Family
   createReader(network: Network, registry: Registry, opts?: ChainReaderOptions): ChainReader
   createSweeper(o: SweeperFactoryOptions): SweeperAdapter
+  /** Build this family's relayer signer from a developer-supplied private key (see RelayerKey for formats). */
+  relayerFromKey?(key: string | Secret<string>): RelayerSigner
+}
+
+/** The part every family's relayer signer shares. Each chain package defines the signing methods. */
+export interface RelayerSigner {
+  readonly address: string
 }
 
 // ---------------------------------------------------------------------------

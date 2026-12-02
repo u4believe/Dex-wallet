@@ -1,5 +1,5 @@
 import { ed25519 } from '@noble/curves/ed25519.js'
-import { ConfigError, assertTreasuryAddress, type Dwp1Keyring } from '@dex-wallet/core'
+import { ConfigError, RelayerKey, assertTreasuryAddress, type Dwp1Keyring, type Secret } from '@dex-wallet/core'
 import { PROGRAM, TOKEN_PROGRAMS, associatedTokenAddress, decodeV0, readU32le, readU64le, type DecodedMessage } from './message.js'
 
 /**
@@ -20,6 +20,13 @@ export class SigningRefusedError extends ConfigError {
 export interface Ed25519MessageSigner {
   readonly address: string
   signMessage(message: Uint8Array): Promise<Uint8Array>
+}
+
+/** A relayer (fee payer) from your own key: a Phantom base58 export or a solana-keygen JSON array. */
+export function solanaRelayerFromKey(key: string | Secret<string> | RelayerKey): Ed25519MessageSigner {
+  const k = key instanceof RelayerKey ? key : RelayerKey.fromSecret('solana', key)
+  if (k.family !== 'solana') throw new ConfigError(`a Solana relayer needs a solana key, got a ${k.family} key`)
+  return { address: k.address, signMessage: async (m) => k.withKey((x) => ed25519.sign(m, x.privateKey)) }
 }
 
 export function keyringSolanaRelayer(keyring: Dwp1Keyring): Ed25519MessageSigner {

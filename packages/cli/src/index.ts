@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { Dwp1Keyring, FAMILIES, type Family } from '@dex-wallet/core'
-import { createWalletKit, type WalletKitConfig } from '@dex-wallet/sdk'
+import { Dwp1Keyring, FAMILIES, RelayerKey, Secret, type Family } from '@dex-wallet/core'
+import { createWalletKit, type RelayerChoice, type WalletKitConfig } from '@dex-wallet/sdk'
 
 /**
  * dex-wallet CLI. The master secret is read from the environment
@@ -17,8 +17,11 @@ export const USAGE = `usage: dex-wallet <command> [options]
   sweep <userId> --config file        plan a sweep (DRY RUN by default)
         [--asset id] [--execute]      --execute actually broadcasts
   relayer-health --config file        relayer gas balances and status
+  relayers [--family f]               relayer address per family, to fund (pure; no network)
 
-secret: DEX_WALLET_SECRET or DEX_WALLET_SECRET_FD (never a command-line argument)`
+secret: DEX_WALLET_SECRET or DEX_WALLET_SECRET_FD (never a command-line argument)
+own relayer key (optional, per family; replaces the one derived from the secret):
+  DEX_WALLET_RELAYER_EVM, _TRON, _SOLANA, _SUI, _APTOS, or the same names ending in _FD`
 
 export interface CliIO {
   env: Record<string, string | undefined>
@@ -36,12 +39,30 @@ function readSecret(io: CliIO): string {
   return s
 }
 
+/** Developer-supplied relayer keys, per family, from the environment or a file descriptor. Never argv. */
+function readRelayerKeys(io: CliIO): Partial<Record<Family, Secret<string>>> {
+  const out: Partial<Record<Family, Secret<string>>> = {}
+  for (const f of FAMILIES) {
+    const name = `DEX_WALLET_RELAYER_${f.toUpperCase()}`
+    const fd = io.env[`${name}_FD`]
+    const v = fd ? readFileSync(Number(fd), 'utf8').trim() : io.env[name]
+    if (v) out[f] = new Secret(v)
+  }
+  return out
+}
+
 type FileConfig = Omit<WalletKitConfig, 'masterSecret' | 'logger' | 'onEvent' | 'adapters' | 'fetch'>
 
 function loadConfig(path: string | undefined): FileConfig {
   if (!path) throw new Error('--config <file> is required for this command')
   const c = JSON.parse(readFileSync(path, 'utf8')) as FileConfig & { masterSecret?: unknown }
   if ('masterSecret' in c) throw new Error('the config file must not contain masterSecret')
+  // 'master' (as in 0.1.0 configs) stays allowed; anything else would be key material in a file.
+  const r = (c as { relayer?: unknown }).relayer
+  const onlyMaster = r === undefined || r === 'master' || (typeof r === 'object' && r !== null && Object.values(r).every((v) => v === 'master'))
+  if (!onlyMaster) {
+    throw new Error('the config file must not contain relayer keys; use DEX_WALLET_RELAYER_<FAMILY> or DEX_WALLET_RELAYER_<FAMILY>_FD')
+  }
   return c
 }
 
@@ -80,7 +101,33 @@ export async function run(argv: string[], io: CliIO, extra: Partial<WalletKitCon
       }
     }
 
-    const config = { ...loadConfig(o.config), ...extra }
+    if (cmd === 'relayers') {
+      const kr = Dwp1Keyring.fromMasterSecret(readSecret(io))
+      try {
+        const own = readRelayerKeys(io)
+        const families = o.family ? [o.family as Family] : [...FAMILIES]
+        for (const f of families) if (!FAMILIES.includes(f)) throw new Error(`unknown family "${f}"`)
+        for (const f of families) {
+          const key = own[f]
+          if (key) {
+            const rk = RelayerKey.fromSecret(f, key)
+            io.out(show({ family: f, address: rk.address, source: 'own-key' }))
+            rk.destroy()
+          } else {
+            io.out(show({ family: f, address: kr.relayerAddress(f), source: kr.relayerPath(f) === 'raw-key' ? 'master-secret-key' : 'derived', path: kr.relayerPath(f) }))
+          }
+        }
+        return 0
+      } finally {
+        kr.destroy()
+      }
+    }
+
+    const fileConfig = loadConfig(o.config)
+    const own = readRelayerKeys(io)
+    const relayer: Partial<Record<Family, RelayerChoice>> = {}
+    for (const [f, key] of Object.entries(own) as Array<[Family, Secret<string>]>) relayer[f] = { key }
+    const config = { ...fileConfig, ...(Object.keys(relayer).length ? { relayer } : {}), ...extra }
     const kit = await createWalletKit({ ...config, masterSecret: readSecret(io), registryVerification: cmd === 'verify-registry' ? 'warn' : (config.registryVerification ?? 'strict') })
     try {
       if (cmd === 'verify-registry') {
