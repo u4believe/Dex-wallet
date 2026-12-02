@@ -1,0 +1,416 @@
+<title>dex-wallet SDK 0.1.0</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="dex-wallet: a developer-controlled multi-chain wallet SDK for TypeScript. Per-user deposit addresses on EVM, Solana, Tron, Sui and Aptos, swept to your treasury with sponsored gas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one 1080px column; the hero typesets a real derivation path, then reference sections (warning, flow, networks, packages, integrate, release). */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --sunken: #eceef2;
+  --fg: #151a22;
+  --muted: #5a6372;
+  --line: #d9dde4;
+  --accent: #2346b8;
+  --accent-soft: #e3e9fb;
+  --warn: #8a4b00;
+  --warn-bg: #fff3df;
+  --warn-line: #e6b86a;
+  --ok: #1f7a4d;
+  --code-bg: #10151d;
+  --code-fg: #dfe5ee;
+  --code-dim: #7f8a9b;
+  --code-key: #9db6ff;
+  --code-str: #b6e3a8;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f131a; --surface: #161b24; --sunken: #1c2330; --fg: #e6eaf1; --muted: #9aa4b5; --line: #2a3242;
+    --accent: #8ea8ff; --accent-soft: #1d2747; --warn: #ffc874; --warn-bg: #2a1f0e; --warn-line: #6b4a17; --ok: #6fd39d;
+    --code-bg: #0a0d13; --code-fg: #dfe5ee; --code-dim: #6f7a8b; --code-key: #9db6ff; --code-str: #b6e3a8;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f131a; --surface: #161b24; --sunken: #1c2330; --fg: #e6eaf1; --muted: #9aa4b5; --line: #2a3242;
+  --accent: #8ea8ff; --accent-soft: #1d2747; --warn: #ffc874; --warn-bg: #2a1f0e; --warn-line: #6b4a17; --ok: #6fd39d;
+  --code-bg: #0a0d13; --code-fg: #dfe5ee; --code-dim: #6f7a8b; --code-key: #9db6ff; --code-str: #b6e3a8;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(1.6rem, 3vw, 2rem); font-weight: 600; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+code, pre, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+:not(pre) > code { background: var(--sunken); padding: 0.1em 0.35em; border-radius: 4px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+/* top bar */
+.top { border-bottom: 1px solid var(--line); background: var(--surface); }
+.top .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding-block: 14px; }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; color: var(--fg); text-decoration: none; }
+.brand span { color: var(--muted); font-weight: 500; }
+.nav { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.92rem; }
+.nav a { color: var(--muted); text-decoration: none; }
+.nav a:hover { color: var(--fg); }
+
+/* hero */
+.hero .wrap { padding-block: 56px 40px; display: grid; gap: 22px; }
+.hero h1 { font-size: clamp(2.1rem, 5.4vw, 3.6rem); font-weight: 700; letter-spacing: -0.025em; max-width: 18ch; }
+.lede { font-size: 1.15rem; color: var(--muted); max-width: 62ch; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge { font-family: var(--font-mono); font-size: 0.78rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+.badge.ok { color: var(--ok); }
+.badge.warn { color: var(--warn); border-color: var(--warn-line); background: var(--warn-bg); }
+.path { margin-top: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; overflow-x: auto; }
+.path-line { font-family: var(--font-mono); font-size: clamp(1rem, 2.6vw, 1.45rem); white-space: nowrap; letter-spacing: 0.01em; }
+.path-line .seg { color: var(--fg); }
+.path-line .sep { color: var(--code-dim); padding: 0 0.15em; }
+.path-line .uid { color: var(--accent); }
+.path-legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+.path-legend b { color: var(--accent); font-weight: 600; }
+
+.install { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.cmd { flex: 1 1 420px; min-width: 0; display: flex; align-items: center; gap: 10px; background: var(--code-bg); color: var(--code-fg); border-radius: 8px; padding: 10px 10px 10px 16px; }
+.cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; background: none; padding: 0; }
+.cmd code::before { content: "$ "; color: var(--code-dim); }
+.copy { font: 500 0.8rem var(--font-body); background: transparent; color: var(--code-fg); border: 1px solid #3a4458; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+.copy:hover { background: #222b3a; }
+
+/* warning */
+.alert { border: 1px solid var(--warn-line); background: var(--warn-bg); border-radius: 10px; padding: 22px 24px; display: grid; gap: 12px; }
+.alert h2 { font-size: 1.35rem; color: var(--warn); }
+.alert ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 80ch; }
+.alert .mono { word-break: break-all; }
+
+section { padding-block: 44px; }
+section + section { border-top: 1px solid var(--line); }
+.head { display: grid; gap: 8px; margin-bottom: 24px; }
+.head p { color: var(--muted); }
+
+/* flow */
+.flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; counter-reset: step; }
+.flow li { counter-increment: step; border-top: 2px solid var(--accent); padding-top: 12px; display: grid; gap: 6px; align-content: start; }
+.flow li::before { content: "Step " counter(step); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.flow p { font-size: 0.93rem; color: var(--muted); }
+
+/* tables */
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); font-weight: 500; background: var(--sunken); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td .mono { white-space: nowrap; }
+.fam { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+.asset { display: inline-block; font-family: var(--font-mono); font-size: 0.8rem; padding: 1px 7px; margin: 1px 2px 1px 0; border-radius: 4px; background: var(--accent-soft); color: var(--fg); white-space: nowrap; }
+.asset.off { background: transparent; border: 1px dashed var(--line); color: var(--muted); }
+.note { font-size: 0.88rem; color: var(--muted); margin-top: 12px; }
+.tag { font-family: var(--font-mono); font-size: 0.72rem; padding: 1px 7px; border-radius: 4px; white-space: nowrap; }
+.tag.audit { color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-line); }
+.tag.req { color: var(--accent); background: var(--accent-soft); }
+
+/* packages */
+.pkg-groups { display: grid; gap: 28px; }
+.pkg-group h3 { margin-bottom: 10px; }
+.pkg-group > p { color: var(--muted); font-size: 0.93rem; margin-bottom: 12px; }
+.pkgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.pkg { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.pkg-name { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; justify-content: space-between; }
+.pkg-name a { font-family: var(--font-mono); font-size: 0.9rem; font-weight: 500; text-decoration: none; word-break: break-all; }
+.pkg-name .ver { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+.pkg p { font-size: 0.9rem; color: var(--muted); }
+
+/* code */
+pre { background: var(--code-bg); color: var(--code-fg); border-radius: 10px; padding: 18px 20px; overflow-x: auto; line-height: 1.55; margin: 0; font-size: 0.85rem; }
+pre .c { color: var(--code-dim); }
+pre .k { color: var(--code-key); }
+pre .s { color: var(--code-str); }
+.steps { display: grid; gap: 28px; }
+.stp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.stp h3 { display: flex; gap: 10px; align-items: baseline; }
+.stp h3 .n { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); }
+.stp > p { color: var(--muted); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.two > div { min-width: 0; display: grid; gap: 8px; align-content: start; }
+.two h4 { margin: 0; font-family: var(--font-display); font-size: 1rem; font-weight: 600; }
+.two p { font-size: 0.92rem; color: var(--muted); }
+
+/* release */
+.release { display: grid; gap: 18px; }
+.release-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
+.release-head h3 { font-size: 1.5rem; }
+.release-head .date { font-family: var(--font-mono); font-size: 0.85rem; color: var(--muted); }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.checks li { display: grid; grid-template-columns: 1.4em minmax(0, 1fr); gap: 6px; font-size: 0.95rem; }
+.checks li::before { content: "✓"; color: var(--ok); font-weight: 600; }
+.checks li.x::before { content: "!"; color: var(--warn); }
+
+footer { border-top: 1px solid var(--line); }
+footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; font-size: 0.88rem; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">dex-wallet <span>0.1.0</span></a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#networks">Networks</a>
+      <a href="#packages">Packages</a>
+      <a href="#integrate">Integrate</a>
+      <a href="#release">Release</a>
+      <a href="https://github.com/u4believe/Dex-wallet">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <span class="eyebrow">Developer-Controlled Multi-Chain Wallet SDK · TypeScript · Apache-2.0</span>
+      <h1>One secret. A deposit address for every user, on every chain.</h1>
+      <p class="lede">dex-wallet derives a stable deposit address per user on EVM, Solana, Tron, Sui and Aptos from a master secret only you hold. Deposits are detected at finality and swept to your treasury, with a relayer paying the gas, so user addresses never need native coin.</p>
+      <div class="badges">
+        <span class="badge ok">v0.1.0 on npm</span>
+        <span class="badge ok">npm provenance: built on GitHub Actions</span>
+        <span class="badge">15 packages</span>
+        <span class="badge">12 networks</span>
+        <span class="badge warn">Contracts not audited</span>
+      </div>
+      <div class="path" aria-label="Example derivation path">
+        <div class="path-line"><span class="seg">m</span><span class="sep">/</span><span class="seg">44'</span><span class="sep">/</span><span class="seg">60'</span><span class="sep">/</span><span class="seg">0'</span><span class="sep">/</span><span class="uid">1834920467'</span><span class="sep">/</span><span class="uid">402881337'</span><span class="sep">/</span><span class="uid">1290554812'</span></div>
+        <div class="path-legend">
+          <span>purpose / coin / account</span>
+          <span><b>three hardened indices</b> from HMAC-SHA512 of your <code>userId</code> (DWP-1)</span>
+          <span>example values</span>
+        </div>
+      </div>
+      <div class="install">
+        <div class="cmd"><code id="cmd-install">npm i @dex-wallet/sdk @dex-wallet/chain-evm</code><button class="copy" type="button" data-copy="cmd-install">Copy</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="alert" role="note" aria-labelledby="audit-h">
+      <h2 id="audit-h">Read before using real funds</h2>
+      <ul>
+        <li><strong>The smart contracts are not audited.</strong> <code>Sweeper</code> (<span class="mono">0xC2e9d89399315C1F6D435FB1B01cEd31a3471455</span>) and <code>SweepDelegate</code> (<span class="mono">0xa4241a81Aa7603D5d49080786a482060aF7174DD</span>) back the EVM <code>eip2612</code> and <code>eip7702</code> sweep routes. They deploy to the same address on every chain through CREATE2, and they are not deployed to any live chain yet. The <code>eip3009</code> (USDC), <code>gasDrip</code> and native routes, and every non-EVM chain, do not use them.</li>
+        <li><strong>One secret controls everything.</strong> The master secret controls every user address on every chain, and by default the relayer too. If it leaks, all funds are lost at once. If you lose it, nobody can recover the addresses.</li>
+        <li><strong>You are the custodian.</strong> The SDK never contacts its authors, but your users hold no keys. Running it can be a licensed activity where you operate; get legal advice before launch.</li>
+        <li><strong>0.x release.</strong> The API can change between minor versions. Start on mainnet with small amounts.</li>
+      </ul>
+    </div>
+  </div>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">How it works</span>
+        <h2>From deposit to credit</h2>
+        <p>No database is required for addresses: the same secret and <code>userId</code> always give the same address. Use an immutable id such as a UUID or a primary key. If the id changes, the address changes.</p>
+      </div>
+      <ol class="flow">
+        <li><h3>Derive</h3><p><code>getDepositAddresses(userId)</code> returns the user's address on every family you enable. Pure, offline, instant.</p></li>
+        <li><h3>Detect</h3><p><code>watch()</code> scans user addresses and only acts once a deposit is final on that chain.</p></li>
+        <li><h3>Sweep</h3><p>The relayer sponsors the move to your treasury: a signed authorization, a fee-payer transaction, or Tron energy delegation.</p></li>
+        <li><h3>Credit</h3><p>Your handler gets one event per sweep (<code>creditId</code>) or per deposit (<code>depositId</code>). Retries are idempotent.</p></li>
+      </ol>
+      <p class="note">No treasury configured for a chain, or sweeping switched off: deposits stay at each user's own address and can still be credited with <code>creditPolicy: 'on-deposit'</code>. Sweeping can be switched on and off at runtime with <code>kit.setSweeping()</code>.</p>
+    </div>
+  </section>
+
+  <section id="networks">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">Supported</span>
+        <h2>Networks and assets</h2>
+        <p>Built-in registry, mainnet only. You supply the RPC URLs; the SDK ships none. Token addresses are checked against the chain at startup.</p>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Network</th><th>Family</th><th>Assets</th><th>How sweeps are paid for</th></tr></thead>
+          <tbody>
+            <tr><td>Ethereum</td><td class="fam">evm</td><td><span class="asset">USDT</span><span class="asset">ETH</span></td><td>USDT: EIP-7702 <span class="tag audit">unaudited</span> or gas drip. ETH: self-send</td></tr>
+            <tr><td>Base</td><td class="fam">evm</td><td><span class="asset">USDC</span><span class="asset">ETH</span></td><td rowspan="3">USDC: EIP-3009 authorization, EIP-2612 or EIP-7702 <span class="tag audit">unaudited</span>, or gas drip. Native: self-send</td></tr>
+            <tr><td>Arbitrum</td><td class="fam">evm</td><td><span class="asset">USDC</span><span class="asset">ETH</span><span class="asset off">USDT (opt-in)</span></td></tr>
+            <tr><td>Optimism</td><td class="fam">evm</td><td><span class="asset">USDC</span><span class="asset">ETH</span></td></tr>
+            <tr><td>Polygon</td><td class="fam">evm</td><td><span class="asset">USDC</span><span class="asset">POL</span><span class="asset off">USDT (opt-in)</span></td><td>As Base</td></tr>
+            <tr><td>BNB Chain</td><td class="fam">evm</td><td><span class="asset">BNB</span><span class="asset off">USDT (opt-in)</span></td><td>BNB: self-send. USDT: EIP-7702 <span class="tag audit">unaudited</span> or gas drip</td></tr>
+            <tr><td>Monad</td><td class="fam">evm</td><td><span class="asset">USDC</span><span class="asset">MON</span></td><td>As Base</td></tr>
+            <tr><td>Arc</td><td class="fam">evm</td><td><span class="asset">USDC</span> (native gas token)</td><td>Self-send</td></tr>
+            <tr><td>Solana</td><td class="fam">solana</td><td><span class="asset">USDC</span><span class="asset">USDT</span><span class="asset">SOL</span></td><td>Relayer is the fee payer; token-account rent returns to the relayer</td></tr>
+            <tr><td>Tron</td><td class="fam">tron</td><td><span class="asset">USDT</span><span class="asset">TRX</span></td><td>Relayer delegates staked energy for the transfer, then takes it back. Fallback: TRX drip</td></tr>
+            <tr><td>Sui</td><td class="fam">sui</td><td><span class="asset">USDC</span><span class="asset">SUI</span></td><td>Sponsored transaction from a relayer gas-coin pool</td></tr>
+            <tr><td>Aptos</td><td class="fam">aptos</td><td><span class="asset">USDT</span><span class="asset">USDC</span><span class="asset">APT</span></td><td>Relayer is the fee payer</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Dashed assets are bridged or legacy deployments, off by default; enable them with <code>assets: { 'arbitrum:USDT': { enabled: true } }</code>. Add your own tokens with <code>extendRegistry</code>. EVM native coins, Tron TRX and Aptos deposits need an indexer package to be credited per deposit.</p>
+    </div>
+  </section>
+
+  <section id="packages">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">Packages · all at 0.1.0</span>
+        <h2>What each package does</h2>
+        <p>Install the SDK plus one adapter for each chain family you support. Everything else is optional.</p>
+      </div>
+      <div class="pkg-groups">
+        <div class="pkg-group">
+          <h3>Start here</h3>
+          <div class="pkgs">
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/sdk">@dex-wallet/sdk</a><span class="tag req">required</span></div><p>The entry point: <code>createWalletKit()</code>, the watch loop, credit-on-sweep or on-deposit, reconcile and crash recovery, relayer health, spend limits and circuit breaker, the sweeping switch.</p></div>
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/core">@dex-wallet/core</a><span class="ver">installed with sdk</span></div><p>DWP-1 key derivation, address encoding for all five families, and the chain and asset registry. No network I/O.</p></div>
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/jsonrpc">@dex-wallet/jsonrpc</a><span class="ver">installed with sdk</span></div><p>Minimal JSON-RPC over HTTP with ordered failover across your RPC URLs. URLs never appear in errors or logs.</p></div>
+          </div>
+        </div>
+        <div class="pkg-group">
+          <h3>Chain adapters</h3>
+          <p>One per family you enable. The SDK loads them on demand and names the missing one if it isn't installed.</p>
+          <div class="pkgs">
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/chain-evm">@dex-wallet/chain-evm</a><span class="ver">8 networks</span></div><p>EVM reads, the finality gate, transfer scanning and sponsored sweeps: EIP-3009, EIP-2612, EIP-7702, gas drip, native self-send. Includes stuck-transaction replacement.</p></div>
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/chain-solana">@dex-wallet/chain-solana</a><span class="ver">Solana</span></div><p>Fee-payer sponsored sweeps of SPL tokens and SOL, token-account creation and closing, RPC read path.</p></div>
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/chain-tron">@dex-wallet/chain-tron</a><span class="ver">Tron</span></div><p>Energy-delegation sponsored USDT sweeps with account activation, TRX drip fallback, transactions built locally.</p></div>
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/chain-sui">@dex-wallet/chain-sui</a><span class="ver">Sui</span></div><p>Sponsored sweeps from a gas-coin pool, coin objects and address balances, deposit scanning over GraphQL.</p></div>
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/chain-aptos">@dex-wallet/chain-aptos</a><span class="ver">Aptos</span></div><p>Fee-payer sponsored sweeps of fungible assets and APT, transactions built locally.</p></div>
+          </div>
+        </div>
+        <div class="pkg-group">
+          <h3>Deposit indexers</h3>
+          <p>Optional. They see deposits that plain RPC cannot list per transfer, and they verify incoming webhooks.</p>
+          <div class="pkgs">
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/indexer-alchemy">@dex-wallet/indexer-alchemy</a><span class="ver">EVM</span></div><p>Alchemy Notify webhooks with HMAC verification, plus transfer history, including native ETH deposits.</p></div>
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/indexer-helius">@dex-wallet/indexer-helius</a><span class="ver">Solana</span></div><p>Helius enhanced-transaction webhooks with auth-header verification. Amounts are always re-read from chain.</p></div>
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/indexer-trongrid">@dex-wallet/indexer-trongrid</a><span class="ver">Tron</span></div><p>Inbound TRX and TRC-20 history from TronGrid, covering native TRX deposits.</p></div>
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/indexer-aptos">@dex-wallet/indexer-aptos</a><span class="ver">Aptos</span></div><p>Fungible-asset deposit history from the Aptos indexer GraphQL API.</p></div>
+          </div>
+        </div>
+        <div class="pkg-group">
+          <h3>Operations</h3>
+          <div class="pkgs">
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/signer-service">@dex-wallet/signer-service</a><span class="ver">bin: dex-wallet-signer</span></div><p>A small separate process that is the only holder of the master secret. Its one operation is "sweep this user's asset to the treasury fixed in its own config".</p></div>
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/cli">@dex-wallet/cli</a><span class="ver">bin: dex-wallet</span></div><p><code>fingerprint</code>, <code>derive</code>, <code>verify-registry</code>, <code>sweep</code> (dry run unless <code>--execute</code>), <code>relayer-health</code>. Reads the secret from the environment, never from arguments.</p></div>
+            <div class="pkg"><div class="pkg-name"><a href="https://www.npmjs.com/package/@dex-wallet/nonce-redis">@dex-wallet/nonce-redis</a><span class="ver">EVM</span></div><p>A shared relayer nonce store over Redis, for running several sweeper processes against one relayer.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="integrate">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">Integrate</span>
+        <h2>Accept USDC on Base in four steps</h2>
+        <p>Add a chain by adding its adapter, an RPC URL and a treasury for its family.</p>
+      </div>
+      <div class="steps">
+        <div class="stp">
+          <h3><span class="n">1</span>Install</h3>
+          <div class="cmd"><code id="cmd-install2">npm i @dex-wallet/sdk @dex-wallet/chain-evm @dex-wallet/chain-solana</code><button class="copy" type="button" data-copy="cmd-install2">Copy</button></div>
+        </div>
+        <div class="stp">
+          <h3><span class="n">2</span>Create the kit</h3>
+          <p>The secret comes from your secret manager, never from code or a config file. The fingerprint check stops a wrong secret from silently producing different addresses.</p>
+<pre><code><span class="k">import</span> { createWalletKit } <span class="k">from</span> <span class="s">'@dex-wallet/sdk'</span>
+
+<span class="k">const</span> kit = <span class="k">await</span> createWalletKit({
+  masterSecret: process.env.MASTER_SECRET!,
+  expectedFingerprint: process.env.EXPECTED_FINGERPRINT,
+  networks: {
+    base:   { rpc: [<span class="s">'https://your-base-rpc'</span>, <span class="s">'https://backup-base-rpc'</span>] },
+    solana: { rpc: [<span class="s">'https://your-solana-rpc'</span>] },
+  },
+  treasury: { evm: <span class="s">'0xYourSafe…'</span>, solana: <span class="s">'YourVault…'</span> },
+  limits: { relayerSpendPerHour: { base: 10n ** 17n } },  <span class="c">// 0.1 ETH/hour cap</span>
+})</code></pre>
+        </div>
+        <div class="stp">
+          <h3><span class="n">3</span>Show each user their address</h3>
+<pre><code>kit.getDepositAddresses(user.id)
+<span class="c">// { evm: '0x…', solana: '…' }   same answer every time, no database needed</span></code></pre>
+        </div>
+        <div class="stp">
+          <h3><span class="n">4</span>Run the sweeper and credit your ledger</h3>
+          <p>Run one worker per relayer per network. Make <code>credit</code> idempotent on <code>creditId</code>; the repository's <code>docs/credits-ledger.md</code> has a single-statement Postgres version.</p>
+<pre><code><span class="k">const</span> stop = <span class="k">await</span> kit.watch({
+  userIds,                         <span class="c">// async iterable of your user ids</span>
+  intervalMs: 60_000,
+  onSweep: <span class="k">async</span> (e) =&gt; credit(e.creditId, e.userId, e.assetId, e.amount),
+  onError: (e) =&gt; log.error(e.message),
+})</code></pre>
+        </div>
+        <div class="two">
+          <div>
+            <h4>Try it from the command line</h4>
+<pre><code>npm i @dex-wallet/cli @dex-wallet/chain-evm
+<span class="k">read</span> -rs DEX_WALLET_SECRET &amp;&amp; <span class="k">export</span> DEX_WALLET_SECRET
+npx dex-wallet derive alice --family evm
+npx dex-wallet sweep alice --config cfg.json   <span class="c"># dry run</span></code></pre>
+          </div>
+          <div>
+            <h4>Options that change behaviour</h4>
+            <p><code>creditPolicy: 'on-deposit'</code> credits at finality without waiting for a sweep.</p>
+            <p><code>sweeping: 'off'</code> or no treasury keeps deposits at the user addresses.</p>
+            <p><code>indexers</code> plug in Alchemy, Helius, TronGrid or the Aptos indexer.</p>
+            <p><code>relayer</code> moves the gas payer to a separate key.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="release">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">Releases</span>
+        <h2>Release notes</h2>
+      </div>
+      <div class="release">
+        <div class="release-head"><h3>0.1.0</h3><span class="date">2 December 2026 · initial public release · all 15 packages</span></div>
+        <p>First release of the Developer-Controlled Multi-Chain Wallet SDK: DWP-1 derivation, chain adapters for EVM, Solana, Tron, Sui and Aptos, orchestration, indexers, a signer service and a CLI.</p>
+        <ul class="checks">
+          <li>Every package is published from GitHub Actions with npm provenance. Check with <code>npm audit signatures</code>.</li>
+          <li>Sponsored sweeps tested on local chains for every family, on mainnet forks of 7 EVM networks, and on Tron's Nile testnet.</li>
+          <li>Adversarial suite: dust floods, a reverting airdropped token, crashes mid-credit, stuck relayer transactions, forged and replayed webhooks.</li>
+          <li>Optional treasury and a runtime sweeping switch: without a treasury, deposits stay at user addresses.</li>
+          <li class="x">Sweeper and SweepDelegate contracts are not audited and not deployed to any live chain.</li>
+          <li class="x">Alchemy and Helius webhook payloads follow their published formats; confirm with a real delivery before production.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>dex-wallet · Apache-2.0 · <a href="https://github.com/u4believe/Dex-wallet">github.com/u4believe/Dex-wallet</a></span>
+    <span>Packages on npm under <a href="https://www.npmjs.com/org/dex-wallet">@dex-wallet</a></span>
+  </div>
+</footer>
+
+<script>
+document.querySelectorAll('.copy').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var el = document.getElementById(b.dataset.copy);
+    var text = el.textContent;
+    var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); };
+    var select = function () { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, select); else select();
+  });
+});
+</script>
