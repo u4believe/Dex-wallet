@@ -1,6 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>dex-wallet SDK 0.1.0</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="dex-wallet: a developer-controlled multi-chain wallet SDK for TypeScript. Per-user deposit addresses on EVM, Solana, Tron, Sui and Aptos, swept to your treasury with sponsored gas.">
+<meta property="og:title" content="dex-wallet SDK 0.1.0">
+<meta property="og:description" content="Developer-Controlled Multi-Chain Wallet SDK: per-user deposit addresses on EVM, Solana, Tron, Sui and Aptos. Contracts not audited.">
+<meta property="og:type" content="website">
+<meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -43,6 +51,9 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
 .wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
@@ -161,6 +172,8 @@ footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; gap: 10
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 </style>
+</head>
+<body>
 
 <header class="top">
   <div class="wrap">
@@ -414,3 +427,5 @@ document.querySelectorAll('.copy').forEach(function (b) {
   });
 });
 </script>
+</body>
+</html>
