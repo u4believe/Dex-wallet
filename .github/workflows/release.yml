@@ -2,6 +2,8 @@ name: release
 on:
   push:
     branches: [main]
+  # Manual run (Actions → release → Run workflow): for when GitHub drops a push event.
+  workflow_dispatch:
 permissions:
   contents: write
   pull-requests: write
