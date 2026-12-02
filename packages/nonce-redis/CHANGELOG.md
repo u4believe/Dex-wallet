@@ -1,5 +1,12 @@
 # @dex-wallet/nonce-redis
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [0d2685f]
+  - @dex-wallet/core@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

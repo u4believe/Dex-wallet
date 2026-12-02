@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/chain-sui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Sui chain adapter: sponsored sweeps with a gas-coin pool, coin objects and address balances, GraphQL transport.",
   "license": "Apache-2.0",
   "type": "module",

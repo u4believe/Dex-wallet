@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/indexer-trongrid",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "TronGrid indexer adapter (Tron): inbound TRX and TRC-20 history, covering native TRX that RPC-only mode cannot see.",
   "license": "Apache-2.0",
   "type": "module",
