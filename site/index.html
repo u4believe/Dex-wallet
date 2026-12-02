@@ -163,6 +163,22 @@ pre .s { color: var(--code-str); }
 .two h4 { margin: 0; font-family: var(--font-display); font-size: 1rem; font-weight: 600; }
 .two p { font-size: 0.92rem; color: var(--muted); }
 
+/* mainnet test */
+.rules { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 18px 22px; display: grid; gap: 10px; margin-bottom: 28px; }
+.rules ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.codebox { position: relative; min-width: 0; }
+.codebox pre { padding-right: 84px; }
+.codebox .copy { position: absolute; top: 10px; right: 10px; background: var(--code-bg); }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
+.tabs button { font: 600 0.95rem var(--font-display); background: transparent; color: var(--muted); border: 0; border-bottom: 2px solid transparent; padding: 8px 16px; margin-bottom: -1px; cursor: pointer; }
+.tabs button:hover { color: var(--fg); }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.panel { display: grid; gap: 14px; padding-top: 16px; min-width: 0; }
+.facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.facts > div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 4px; align-content: start; }
+.facts dt { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.facts dd { margin: 0; font-size: 0.92rem; }
+
 /* release */
 .release { display: grid; gap: 18px; }
 .release-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
@@ -190,6 +206,7 @@ footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; gap: 10
       <a href="#networks">Networks</a>
       <a href="#packages">Packages</a>
       <a href="#integrate">Integrate</a>
+      <a href="#mainnet">Mainnet test</a>
       <a href="#release">Release</a>
       <a href="https://github.com/u4believe/Dex-wallet">GitHub</a>
     </nav>
@@ -335,13 +352,13 @@ footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; gap: 10
     <div class="wrap">
       <div class="head">
         <span class="eyebrow">Integrate</span>
-        <h2>Accept USDC on Base in four steps</h2>
+        <h2>Accept stablecoins in four steps</h2>
         <p>Add a chain by adding its adapter, an RPC URL and a treasury for its family.</p>
       </div>
       <div class="steps">
         <div class="stp">
           <h3><span class="n">1</span>Install</h3>
-          <div class="cmd"><code id="cmd-install2">npm i @dex-wallet/sdk @dex-wallet/chain-evm @dex-wallet/chain-solana</code><button class="copy" type="button" data-copy="cmd-install2">Copy</button></div>
+          <div class="cmd"><code id="cmd-install2">npm i @dex-wallet/sdk @dex-wallet/chain-evm @dex-wallet/chain-tron @dex-wallet/chain-aptos</code><button class="copy" type="button" data-copy="cmd-install2">Copy</button></div>
         </div>
         <div class="stp">
           <h3><span class="n">2</span>Create the kit</h3>
@@ -352,17 +369,19 @@ footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; gap: 10
   masterSecret: process.env.MASTER_SECRET!,
   expectedFingerprint: process.env.EXPECTED_FINGERPRINT,
   networks: {
-    base:   { rpc: [<span class="s">'https://your-base-rpc'</span>, <span class="s">'https://backup-base-rpc'</span>] },
-    solana: { rpc: [<span class="s">'https://your-solana-rpc'</span>] },
+    base:  { rpc: [<span class="s">'https://your-base-rpc'</span>, <span class="s">'https://backup-base-rpc'</span>] },
+    tron:  { rpc: [<span class="s">'https://api.trongrid.io'</span>] },
+    aptos: { rpc: [<span class="s">'https://api.mainnet.aptoslabs.com/v1'</span>] },
   },
-  treasury: { evm: <span class="s">'0xYourSafe…'</span>, solana: <span class="s">'YourVault…'</span> },
+  treasury: { evm: <span class="s">'0xYourSafe…'</span>, tron: <span class="s">'TYourTreasury…'</span>, aptos: <span class="s">'0xYourTreasury…'</span> },
+  sweeperOptions: { tron: { apiKey: process.env.TRONGRID_KEY }, aptos: { apiKey: process.env.APTOS_KEY } },
   limits: { relayerSpendPerHour: { base: 10n ** 17n } },  <span class="c">// 0.1 ETH/hour cap</span>
 })</code></pre>
         </div>
         <div class="stp">
           <h3><span class="n">3</span>Show each user their address</h3>
 <pre><code>kit.getDepositAddresses(user.id)
-<span class="c">// { evm: '0x…', solana: '…' }   same answer every time, no database needed</span></code></pre>
+<span class="c">// { evm: '0x…', tron: 'T…', aptos: '0x…' }   same answer every time, no database needed</span></code></pre>
         </div>
         <div class="stp">
           <h3><span class="n">4</span>Run the sweeper and credit your ledger</h3>
@@ -376,11 +395,8 @@ footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; gap: 10
         </div>
         <div class="two">
           <div>
-            <h4>Try it from the command line</h4>
-<pre><code>npm i @dex-wallet/cli @dex-wallet/chain-evm
-<span class="k">read</span> -rs DEX_WALLET_SECRET &amp;&amp; <span class="k">export</span> DEX_WALLET_SECRET
-npx dex-wallet derive alice --family evm
-npx dex-wallet sweep alice --config cfg.json   <span class="c"># dry run</span></code></pre>
+            <h4>Try it first from the command line</h4>
+            <p>The <a href="#mainnet">mainnet test</a> below walks through one real deposit and sweep on Base, Tron and Aptos with the <code>dex-wallet</code> CLI, before you write any code.</p>
           </div>
           <div>
             <h4>Options that change behaviour</h4>
@@ -389,6 +405,116 @@ npx dex-wallet sweep alice --config cfg.json   <span class="c"># dry run</span><
             <p><code>indexers</code> plug in Alchemy, Helius, TronGrid or the Aptos indexer.</p>
             <p><code>relayer</code> moves the gas payer to a separate key.</p>
           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="mainnet">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">Mainnet test</span>
+        <h2>Sweep a real deposit on Base, Tron and Aptos</h2>
+        <p>One small deposit per chain, swept to wallets you control, with the CLI. Budget about $25 to $30, most of which comes back to your treasury.</p>
+      </div>
+
+      <div class="rules">
+        <h3>Before you start</h3>
+        <ul>
+          <li>Use a brand-new test secret. Never test with your production secret.</li>
+          <li>Send 2 to 5 USDC or USDT per chain. The SDK skips anything under 1.</li>
+          <li>Each treasury must be a wallet you control: MetaMask for Base, TronLink for Tron, Petra for Aptos.</li>
+          <li>Check the network name on every transfer. Tokens sent on the wrong network are lost.</li>
+        </ul>
+      </div>
+
+      <div class="steps">
+        <div class="stp">
+          <h3><span class="n">1</span>Install the CLI and the three adapters</h3>
+          <div class="codebox"><pre><code id="mn-install">mkdir dex-mainnet-test &amp;&amp; cd dex-mainnet-test
+npm init -y
+npm i @dex-wallet/cli @dex-wallet/sdk @dex-wallet/chain-evm @dex-wallet/chain-tron @dex-wallet/chain-aptos ethers</code></pre><button class="copy" type="button" data-copy="mn-install">Copy</button></div>
+        </div>
+        <div class="stp">
+          <h3><span class="n">2</span>Create and load the test secret</h3>
+          <p>Write the 12 words down. <code>read -rs</code> keeps them off the screen and out of shell history; repeat it in every new terminal. The CLI refuses a secret passed as an argument.</p>
+          <div class="codebox"><pre><code id="mn-secret">node -e "console.log(require('ethers').Wallet.createRandom().mnemonic.phrase)"
+read -rs DEX_WALLET_SECRET &amp;&amp; export DEX_WALLET_SECRET
+npx dex-wallet fingerprint</code></pre><button class="copy" type="button" data-copy="mn-secret">Copy</button></div>
+        </div>
+        <div class="stp">
+          <h3><span class="n">3</span>Write <code>config.json</code></h3>
+          <p>Free API keys from TronGrid and Aptos Labs keep public rate limits from failing a sweep. Remove <code>sweeperOptions</code> to try without them. Never put the secret in this file.</p>
+          <div class="codebox"><pre><code id="mn-config">{
+  "networks": {
+    "base":  { "rpc": ["https://mainnet.base.org"] },
+    "tron":  { "rpc": ["https://api.trongrid.io"] },
+    "aptos": { "rpc": ["https://api.mainnet.aptoslabs.com/v1"] }
+  },
+  "treasury": {
+    "evm":   "0xYOUR_METAMASK_ADDRESS",
+    "tron":  "TYOUR_TRONLINK_ADDRESS",
+    "aptos": "0xYOUR_PETRA_ADDRESS"
+  },
+  "sweeperOptions": {
+    "tron":  { "apiKey": "YOUR_TRONGRID_KEY" },
+    "aptos": { "apiKey": "YOUR_APTOS_KEY" }
+  }
+}</code></pre><button class="copy" type="button" data-copy="mn-config">Copy</button></div>
+        </div>
+        <div class="stp">
+          <h3><span class="n">4</span>Check the registry and get the addresses</h3>
+          <p><code>verify-registry</code> compares each token's on-chain details with the built-in registry; every line should pass. <code>relayer-health</code> prints each relayer address and its gas balance.</p>
+          <div class="codebox"><pre><code id="mn-addr">npx dex-wallet verify-registry --config config.json
+npx dex-wallet derive alice
+npx dex-wallet relayer-health --config config.json</code></pre><button class="copy" type="button" data-copy="mn-addr">Copy</button></div>
+        </div>
+        <div class="stp">
+          <h3><span class="n">5</span>Fund the relayer, deposit, sweep: one chain at a time</h3>
+          <div class="tabs" role="tablist" aria-label="Chain">
+            <button type="button" role="tab" id="tab-base" aria-controls="panel-base" aria-selected="true">Base</button>
+            <button type="button" role="tab" id="tab-tron" aria-controls="panel-tron" aria-selected="false" tabindex="-1">Tron</button>
+            <button type="button" role="tab" id="tab-aptos" aria-controls="panel-aptos" aria-selected="false" tabindex="-1">Aptos</button>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-base" aria-labelledby="tab-base">
+            <dl class="facts">
+              <div><dt>Fund the relayer</dt><dd><b>0.002 ETH</b> on Base. Each sweep costs a few cents.</dd></div>
+              <div><dt>Deposit to alice</dt><dd><b>2 to 5 USDC</b>, Base network.</dd></div>
+              <div><dt>Wait for finality</dt><dd>About 15 to 20 minutes. A sweep before that reports a skip.</dd></div>
+              <div><dt>Route used</dt><dd>EIP-3009 transfer authorization, signed by alice and paid for by the relayer. Does not use the unaudited contracts.</dd></div>
+            </dl>
+            <div class="codebox"><pre><code id="mn-base">npx dex-wallet sweep alice --asset base:USDC --config config.json
+npx dex-wallet sweep alice --asset base:USDC --config config.json --execute</code></pre><button class="copy" type="button" data-copy="mn-base">Copy</button></div>
+            <p class="note">Check on basescan.org: alice holds 0 USDC, your treasury received the full amount, and alice never held ETH.</p>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-tron" aria-labelledby="tab-tron" hidden>
+            <dl class="facts">
+              <div><dt>Fund the relayer</dt><dd><b>50 TRX</b>. Without staking, the relayer sends alice the TRX to burn for energy: about 8 TRX per sweep, about 16 TRX if the treasury has never held USDT. Activating alice's address costs 1.1 TRX once.</dd></div>
+              <div><dt>Seed the treasury</dt><dd>Send <b>1 USDT</b> to your TronLink treasury first. A transfer to an address that already holds USDT uses half the energy.</dd></div>
+              <div><dt>Deposit to alice</dt><dd><b>2 to 5 USDT</b>, TRC-20 network.</dd></div>
+              <div><dt>Wait for finality</dt><dd>About 1 minute.</dd></div>
+            </dl>
+            <div class="codebox"><pre><code id="mn-tron">npx dex-wallet sweep alice --asset tron:USDT --config config.json
+npx dex-wallet sweep alice --asset tron:USDT --config config.json --execute</code></pre><button class="copy" type="button" data-copy="mn-tron">Copy</button></div>
+            <p class="note">Check on tronscan.org: alice holds 0 USDT and your treasury received it. A few TRX of drip leftover at alice's address is expected in this mode. For regular volume, stake TRX for energy instead: about 8,100 TRX staked covers one sweep a day at current network rates, and staked TRX is not spent.</p>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-aptos" aria-labelledby="tab-aptos" hidden>
+            <dl class="facts">
+              <div><dt>Fund the relayer</dt><dd><b>0.1 APT</b>. The relayer pays every fee as the fee payer; a sweep costs a fraction of a cent.</dd></div>
+              <div><dt>Deposit to alice</dt><dd><b>2 to 5 USDT or USDC</b>, Aptos network. Fewer exchanges offer Aptos withdrawals; USDC on Aptos is the more common one.</dd></div>
+              <div><dt>Wait for finality</dt><dd>Seconds.</dd></div>
+            </dl>
+            <div class="codebox"><pre><code id="mn-aptos">npx dex-wallet sweep alice --asset aptos:USDT --config config.json
+npx dex-wallet sweep alice --asset aptos:USDT --config config.json --execute</code></pre><button class="copy" type="button" data-copy="mn-aptos">Copy</button></div>
+            <p class="note">Use <code>aptos:USDC</code> if you deposited USDC. Check on explorer.aptoslabs.com: alice holds 0, your treasury received the full amount, and alice never held APT.</p>
+          </div>
+        </div>
+        <div class="stp">
+          <h3><span class="n">6</span>See what it cost</h3>
+          <p>Run <code>relayer-health</code> again and compare the relayer balances with step 4. The first command in each tab is a dry run: it prints the plan and sends nothing. Only <code>--execute</code> broadcasts.</p>
         </div>
       </div>
     </div>
@@ -433,6 +559,26 @@ document.querySelectorAll('.copy').forEach(function (b) {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, select); else select();
   });
 });
+
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs [role="tab"]'));
+  function show(t, focus) {
+    tabs.forEach(function (x) {
+      var on = x === t;
+      x.setAttribute('aria-selected', on ? 'true' : 'false');
+      x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) t.focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { show(t, false); });
+    t.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') show(tabs[(i + 1) % tabs.length], true);
+      if (e.key === 'ArrowLeft') show(tabs[(i - 1 + tabs.length) % tabs.length], true);
+    });
+  });
+})();
 </script>
 </body>
 </html>
