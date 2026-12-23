@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/reserves",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Optional reserve proofs: an attestor (Primus zkTLS) confirms your liabilities endpoint reports no more than your treasury's on-chain stablecoins. Never in the sweep path.",
   "license": "Apache-2.0",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@dex-wallet/reserve-docs",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "MCP server that gives coding agents the docs for @dex-wallet/reserves, the optional reserve-proof module. Read-only: no keys, no network, no funds.",
   "license": "Apache-2.0",
   "type": "module",
