@@ -200,13 +200,14 @@ footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; gap: 10
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#top">dex-wallet <span>0.1.0</span></a>
+    <a class="brand" href="#top">dex-wallet <span>0.2.0</span></a>
     <nav class="nav" aria-label="Sections">
       <a href="#how">How it works</a>
       <a href="#networks">Networks</a>
       <a href="#packages">Packages</a>
       <a href="#integrate">Integrate</a>
       <a href="#mainnet">Mainnet test</a>
+      <a href="#reserves">Reserve proofs</a>
       <a href="#release">Release</a>
       <a href="https://github.com/u4believe/Dex-wallet">GitHub</a>
     </nav>
@@ -302,7 +303,7 @@ footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; gap: 10
   <section id="packages">
     <div class="wrap">
       <div class="head">
-        <span class="eyebrow">Packages · all at 0.1.0</span>
+        <span class="eyebrow">Packages · on npm with provenance</span>
         <h2>What each package does</h2>
         <p>Install the SDK plus one adapter for each chain family you support. Everything else is optional.</p>
       </div>
@@ -342,6 +343,14 @@ footer .wrap { padding-block: 28px 40px; display: flex; flex-wrap: wrap; gap: 10
             <div class="pkg"><div class="pkg-name"><span class="pkg-id">@dex-wallet/signer-service</span><span class="ver">bin: dex-wallet-signer</span></div><p>A small separate process that is the only holder of the master secret. Its one operation is "sweep this user's asset to the treasury fixed in its own config".</p><div class="pkg-foot"><div class="cmd cmd-sm"><code id="pkg-signer-service">npm i @dex-wallet/signer-service</code><button class="copy" type="button" data-copy="pkg-signer-service" aria-label="Copy install command for @dex-wallet/signer-service">Copy</button></div><a class="pkg-link" href="https://www.npmjs.com/package/@dex-wallet/signer-service" target="_blank" rel="noopener">npm ↗</a></div></div>
             <div class="pkg"><div class="pkg-name"><span class="pkg-id">@dex-wallet/cli</span><span class="ver">bin: dex-wallet</span></div><p><code>fingerprint</code>, <code>derive</code>, <code>relayers</code>, <code>verify-registry</code>, <code>sweep</code> (dry run unless <code>--execute</code>), <code>relayer-health</code>. Reads the secret and any own relayer keys from the environment, never from arguments.</p><div class="pkg-foot"><div class="cmd cmd-sm"><code id="pkg-cli">npm i @dex-wallet/cli</code><button class="copy" type="button" data-copy="pkg-cli" aria-label="Copy install command for @dex-wallet/cli">Copy</button></div><a class="pkg-link" href="https://www.npmjs.com/package/@dex-wallet/cli" target="_blank" rel="noopener">npm ↗</a></div></div>
             <div class="pkg"><div class="pkg-name"><span class="pkg-id">@dex-wallet/nonce-redis</span><span class="ver">EVM</span></div><p>A shared relayer nonce store over Redis, for running several sweeper processes against one relayer.</p><div class="pkg-foot"><div class="cmd cmd-sm"><code id="pkg-nonce-redis">npm i @dex-wallet/nonce-redis</code><button class="copy" type="button" data-copy="pkg-nonce-redis" aria-label="Copy install command for @dex-wallet/nonce-redis">Copy</button></div><a class="pkg-link" href="https://www.npmjs.com/package/@dex-wallet/nonce-redis" target="_blank" rel="noopener">npm ↗</a></div></div>
+          </div>
+        </div>
+        <div class="pkg-group">
+          <h3>Reserve proofs</h3>
+          <p>Optional, and separate from the wallet: nothing else imports them. See <a href="#reserves">Reserve proofs</a>.</p>
+          <div class="pkgs">
+            <div class="pkg"><div class="pkg-name"><span class="pkg-id">@dex-wallet/reserves</span><span class="ver">Primus zkTLS</span></div><p>Proves your treasury stablecoins cover what your liabilities endpoint says you owe, through a Primus attestation. Reads balances only; never signs or sweeps.</p><div class="pkg-foot"><div class="cmd cmd-sm"><code id="pkg-reserves">npm i @dex-wallet/reserves</code><button class="copy" type="button" data-copy="pkg-reserves" aria-label="Copy install command for @dex-wallet/reserves">Copy</button></div><a class="pkg-link" href="https://www.npmjs.com/package/@dex-wallet/reserves" target="_blank" rel="noopener">npm ↗</a></div></div>
+            <div class="pkg"><div class="pkg-name"><span class="pkg-id">@dex-wallet/reserve-docs</span><span class="ver">MCP server</span></div><p>Serves the reserve-proof docs to coding agents: <code>claude mcp add reserve-docs -- npx -y @dex-wallet/reserve-docs</code>. Read-only: no keys, no network.</p><div class="pkg-foot"><div class="cmd cmd-sm"><code id="pkg-reserve-docs">npm i @dex-wallet/reserve-docs</code><button class="copy" type="button" data-copy="pkg-reserve-docs" aria-label="Copy install command for @dex-wallet/reserve-docs">Copy</button></div><a class="pkg-link" href="https://www.npmjs.com/package/@dex-wallet/reserve-docs" target="_blank" rel="noopener">npm ↗</a></div></div>
           </div>
         </div>
       </div>
@@ -535,11 +544,117 @@ npx dex-wallet sweep alice --asset aptos:USDT --config config.json --execute</co
     </div>
   </section>
 
+  <section id="reserves">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">Reserve proofs · optional</span>
+        <h2>Prove your treasury covers what you owe users</h2>
+        <p><code>@dex-wallet/reserves</code> uses the <a href="https://www.npmjs.com/package/@primuslabs/network-core-sdk" target="_blank" rel="noopener">Primus zkTLS network</a> to prove that your treasury's stablecoins cover the total your own liabilities endpoint reports, without publishing your books. The assets are already public on-chain; Primus attests the private side.</p>
+      </div>
+
+      <div class="steps">
+        <div class="stp">
+          <h3><span class="n">1</span>How a proof works</h3>
+          <ol>
+            <li><b>Assets:</b> the module reads your treasury's finalized USDC and USDT balances through your wallet kit and puts them on one scale.</li>
+            <li><b>Target:</b> it converts that total to your endpoint's units, rounding down, never in your favour.</li>
+            <li><b>Task:</b> it submits a Primus task on Base and pays the fee from a separate fee key.</li>
+            <li><b>Attestation:</b> a Primus attestor fetches your liabilities endpoint over TLS and checks the figure against the target inside the session.</li>
+            <li><b>Proof:</b> you get <code>solvent: true</code> or <code>false</code>, the signed attestation and the transaction hashes.</li>
+          </ol>
+        </div>
+        <div class="stp">
+          <h3><span class="n">2</span>Install and configure</h3>
+          <div class="codebox"><pre><code id="rp-install">npm i @dex-wallet/reserves @primuslabs/network-core-sdk</code></pre><button class="copy" type="button" data-copy="rp-install">Copy</button></div>
+          <div class="codebox"><pre><code id="rp-code">import { ReserveProofModule } from '@dex-wallet/reserves'
+
+const reserves = new ReserveProofModule(kit, {        // kit = your existing wallet kit
+  assets: ['base:USDC', 'tron:USDT'],                // stablecoins only
+  liabilities: {
+    url: 'https://api.yourapp.com/internal/liabilities',   // returns { "totalOwedBaseUnits": "4210995000" }
+    headers: { authorization: `Bearer ${process.env.LIABILITIES_TOKEN}` },
+    parsePath: '$.totalOwedBaseUnits',
+    decimals: 6,
+  },
+  attestation: { privateKey: process.env.ATTEST_KEY, chainId: 8453, rpcUrl: 'https://mainnet.base.org' },
+})
+
+const proof = await reserves.prove()   // never throws: check proof.error, then proof.solvent</code></pre><button class="copy" type="button" data-copy="rp-code">Copy</button></div>
+          <p class="note"><code>ATTEST_KEY</code> only pays Primus fees. Never use your master secret, a relayer key or a treasury key for it. Use a dedicated read-only token for the endpoint.</p>
+        </div>
+        <div class="stp">
+          <h3><span class="n">3</span>Choose what becomes public</h3>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>disclosure</th><th>Primus check</th><th>What others learn</th></tr></thead>
+              <tbody>
+                <tr><td><code>'condition'</code> (default)</td><td>figure &le; target</td><td>Only whether you are covered</td></tr>
+                <tr><td><code>'hash'</code></td><td>SHA-256 of the figure</td><td>A commitment you can open later if challenged</td></tr>
+                <tr><td><code>'reveal'</code></td><td>the figure itself</td><td>Your total liabilities</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="stp">
+          <h3><span class="n">4</span>What it costs</h3>
+          <dl class="facts">
+            <div><dt>Base (8453), recommended</dt><dd><b>0.000035 ETH</b> Primus fee per proof, plus one Base transaction's gas.</dd></div>
+            <div><dt>BNB Chain (56)</dt><dd><b>0.000175 BNB</b> per proof, plus gas.</dd></div>
+            <div><dt>Fund the fee key</dt><dd><b>About 0.001 ETH</b> on Base covers roughly 25 proofs.</dd></div>
+          </dl>
+          <p class="note">Fees read from Primus's task contracts on 23 December 2026. Primus can change them.</p>
+        </div>
+        <div class="stp">
+          <h3><span class="n">5</span>Run the mainnet trial, about $0.25</h3>
+          <p>The wallet SDK is mainnet-only, so the trial is too: real treasury balances and a real attestor.</p>
+          <ol>
+            <li>Keep about 3 USDC in your Base treasury.</li>
+            <li>Serve a test https endpoint returning <code>{ "totalOwedBaseUnits": "1000000" }</code> (1 USDC). <code>prove()</code> should return <code>solvent: true</code>.</li>
+            <li>Change it to <code>"5000000"</code> (5 USDC). <code>prove()</code> should now return <code>solvent: false</code>.</li>
+            <li>Inspect both <code>proof.attestation</code> objects: the <code>data</code> format, and whether your endpoint token appears in the recorded request.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="rules" style="margin-top: 28px">
+        <h3>Before you rely on it</h3>
+        <ul>
+          <li><b>Not yet run against a live Primus attestor.</b> The calls match <code>@primuslabs/network-core-sdk</code> 0.1.19's type definitions; the trial above is the first real check.</li>
+          <li>A proof is not an audit. It shows an attestor saw your endpoint report a figure at or below your treasury stablecoins at one moment.</li>
+          <li>Primus sends usage reports to its servers on mainnet and logs them to the console. Tell your users if you enable proofs.</li>
+          <li>Node only: Primus builds a native addon, or falls back to WASM.</li>
+        </ul>
+      </div>
+
+      <p class="note">Using a coding agent? <code>claude mcp add reserve-docs -- npx -y @dex-wallet/reserve-docs</code> gives it the full reserve-proof docs.</p>
+    </div>
+  </section>
+
   <section id="release">
     <div class="wrap">
       <div class="head">
         <span class="eyebrow">Releases</span>
         <h2>Release notes</h2>
+      </div>
+      <div class="release">
+        <div class="release-head"><h3>reserves 0.1.0 · reserve-docs 0.1.0</h3><span class="date">23 December 2026 · two new optional packages</span></div>
+        <p>Optional reserve proofs through Primus zkTLS, and an MCP server that gives coding agents their docs.</p>
+        <ul class="checks">
+          <li>Opt-in enforced in CI: no other package may depend on or import them.</li>
+          <li>Read-only: the module reads treasury balances and never signs, sweeps or reaches a key.</li>
+          <li>Stablecoins only; the comparison target always rounds down.</li>
+          <li class="x">Not yet verified against a live Primus attestor: run the mainnet trial first.</li>
+        </ul>
+      </div>
+      <div class="release">
+        <div class="release-head"><h3>0.2.0</h3><span class="date">2 December 2026 · custom relayers · 9 packages at 0.2.0, 6 at 0.1.1</span></div>
+        <p>Use your own relayer key per chain family, or keep the one derived from the master secret.</p>
+        <ul class="checks">
+          <li><code>relayer: { evm: { key } }</code> and the <code>…RelayerFromKey</code> helpers for every family; typed signers checked at startup.</li>
+          <li>New <code>dex-wallet relayers</code> command prints each relayer address to fund, with no network calls.</li>
+          <li>CLI and signer service take relayer keys from environment variables or a file descriptor, never from arguments.</li>
+          <li>Every address derived by 0.1.0 is unchanged: 218 comparisons across all five families.</li>
+        </ul>
       </div>
       <div class="release">
         <div class="release-head"><h3>0.1.0</h3><span class="date">2 December 2026 · initial public release · all 15 packages</span></div>
