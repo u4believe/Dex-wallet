@@ -1,0 +1,64 @@
+{
+  "name": "@dex-wallet/reserves",
+  "version": "0.0.0",
+  "description": "Optional reserve proofs: an attestor (Primus zkTLS) confirms your liabilities endpoint reports no more than your treasury's on-chain stablecoins. Never in the sweep path.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --clean --shims --external @dex-wallet/core --external @primuslabs/network-core-sdk && tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dex-wallet/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "@primuslabs/network-core-sdk": "^0.1.19"
+  },
+  "peerDependenciesMeta": {
+    "@primuslabs/network-core-sdk": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@dex-wallet/sdk": "workspace:*",
+    "@types/node": "^26.6.11",
+    "tsup": "9.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "wallet",
+    "proof-of-reserves",
+    "zktls",
+    "primus",
+    "solvency"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/u4believe/Dex-wallet.git",
+    "directory": "packages/reserves"
+  }
+}
