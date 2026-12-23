@@ -31,6 +31,12 @@ createWalletKit({ ..., relayer: { evm: { key: process.env.RELAYER_KEY_EVM! }, tr
 
 `npx dex-wallet relayers` prints every relayer address to fund, offline. Key formats, signer interfaces, CLI variables and RPC API keys: [docs/relayers.md](docs/relayers.md).
 
+## Optional: reserve proofs
+
+[`@dex-wallet/reserves`](packages/reserves) lets you prove to users that your treasury's stablecoins cover what you owe them, using Primus zkTLS. It is a separate package: nothing in the wallet SDK depends on it, imports it or waits for it, and CI enforces that. It reads treasury balances and never signs or sweeps.
+
+Not yet verified against a live attestor, and Primus sends usage reports on mainnet chains. Read the [docs](packages/reserve-docs/docs) first; coding agents can get the same docs over MCP with `npx -y @dex-wallet/reserve-docs`.
+
 ## Status
 
 | Phase | State |
